@@ -20,7 +20,7 @@ from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from employees.models import Employee
+from accounts.models import User
 from .models import Quote, QuoteStatus
 
 LOGO_PATH = os.path.join(settings.BASE_DIR, "static", "img", "ermaks-logo.png")
@@ -184,7 +184,7 @@ PERF_WIDTHS = [24, 20, 20, 20, 24, 26]
 
 def _salesperson_rows(year=None, month=None):
     rows = []
-    for emp in Employee.objects.filter(is_active=True):
+    for emp in User.objects.filter(is_salesperson=True):
         qs = Quote.objects.filter(salesperson=emp)
         if year:
             qs = qs.filter(quote_date__year=year)

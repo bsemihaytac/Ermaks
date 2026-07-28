@@ -1,8 +1,8 @@
 from django import forms
 from django.forms import inlineformset_factory
 
+from accounts.models import User
 from products.models import Product
-from employees.models import Employee
 
 from .models import Quote, QuoteLine
 
@@ -23,8 +23,9 @@ class QuoteForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Teklif veren = aktif calisanlar
-        self.fields["salesperson"].queryset = Employee.objects.filter(is_active=True)
+        # Teklif veren = "teklif veren" işaretli aktif kullanıcılar
+        self.fields["salesperson"].queryset = User.objects.filter(
+            is_salesperson=True, is_active=True).order_by("first_name", "last_name", "username")
         self.fields["salesperson"].empty_label = "— Teklif veren seçin —"
         for name, field in self.fields.items():
             if name in ("customer", "status", "salesperson", "currency"):

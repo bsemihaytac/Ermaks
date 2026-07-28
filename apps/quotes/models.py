@@ -51,7 +51,7 @@ class Quote(TimeStampedModel, SoftDeleteModel):
         related_name="quotes", verbose_name="Müşteri",
     )
     salesperson = models.ForeignKey(
-        "employees.Employee", on_delete=models.SET_NULL, null=True, blank=True,
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="quotes", verbose_name="Teklif Veren",
     )
     quote_date = models.DateField("Teklif tarihi")

@@ -1,9 +1,12 @@
 """Kullanici giris/cikis ve kullanici yonetimi goruntuleri."""
+import csv
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from core.utils import log_action, log_system_action
@@ -56,7 +59,7 @@ def user_create(request):
     return render(
         request,
         "accounts/user_form.html",
-        {"form": form, "title": "Yeni Kullanıcı"},
+        {"form": form, "title": "Yeni Personel"},
     )
 
 
@@ -75,7 +78,7 @@ def user_update(request, pk):
     return render(
         request,
         "accounts/user_form.html",
-        {"form": form, "title": f"Kullanıcı: {user}"},
+        {"form": form, "title": f"Personel: {user}"},
     )
 
 
@@ -98,6 +101,25 @@ def user_delete(request, pk):
         {"object": user, "title": "Kullanıcıyı Sil", "cancel_url": "accounts:user_list",
          "message": "Kullanıcı pasife alınacak ve artık giriş yapamayacak. Kayıtları korunur."},
     )
+
+
+@manager_required
+def user_export_csv(request):
+    """Personel listesini CSV olarak indirir (Excel-uyumlu; noktalı virgül + BOM)."""
+    resp = HttpResponse(content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="Personel.csv"'
+    resp.write("﻿")  # Excel Turkce karakterler icin BOM
+    w = csv.writer(resp, delimiter=";")
+    w.writerow(["Ad Soyad", "Kullanıcı adı", "E-posta", "Telefon", "Görev",
+                "Rol", "Teklif veren", "Giriş yapabilir", "Aktif"])
+    for u in User.objects.all().order_by("first_name", "last_name", "username"):
+        w.writerow([
+            u.name, u.username, u.email, u.phone, u.title, u.get_role_display(),
+            "Evet" if u.is_salesperson else "Hayır",
+            "Evet" if u.has_usable_password() else "Hayır",
+            "Evet" if u.is_active else "Hayır",
+        ])
+    return resp
 
 
 @login_required

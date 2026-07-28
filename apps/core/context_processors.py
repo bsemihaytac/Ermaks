@@ -23,8 +23,7 @@ def navigation(request):
     admin_menu = []
     if is_auth and user.is_manager:
         admin_menu = [
-            {"label": "Kullanıcılar", "url": "accounts:user_list", "icon": "person-gear", "ns": "accounts", "url_name": "user_list"},
-            {"label": "Çalışanlar", "url": "employees:list", "icon": "people-fill", "ns": "employees"},
+            {"label": "Personel", "url": "accounts:user_list", "icon": "people-fill", "ns": "accounts", "url_name": "user_list"},
             {"label": "Roller & Yetkiler", "url": "accounts:role_permissions", "icon": "shield-lock", "ns": "accounts", "url_name": "role_permissions"},
             {"label": "İşlem Geçmişi", "url": "core:audit_log", "icon": "clock-history", "ns": "core", "url_name": "audit_log"},
             {"label": "Yedekleme", "url": "backups:index", "icon": "hdd", "ns": "backups"},

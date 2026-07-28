@@ -24,6 +24,10 @@ class User(AbstractUser):
         default=Role.PRODUCTION_STAFF,
     )
     phone = models.CharField("Telefon", max_length=30, blank=True)
+    title = models.CharField("Görev / Unvan", max_length=100, blank=True)
+    is_salesperson = models.BooleanField(
+        "Teklif veren", default=False,
+        help_text="Tekliflerde 'Teklif Veren' olarak seçilebilir.")
     factories = models.ManyToManyField(
         "factories.Factory",
         blank=True,
@@ -38,6 +42,11 @@ class User(AbstractUser):
     def __str__(self):
         full = self.get_full_name()
         return full or self.username
+
+    @property
+    def name(self):
+        """Teklif/PDF uyumlulugu: ad soyad (yoksa kullanici adi)."""
+        return self.get_full_name() or self.username
 
     # --- Rol yardimcilari ---
     @property

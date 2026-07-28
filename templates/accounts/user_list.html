@@ -1,12 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Kullanıcılar · ERMAKS ERP{% endblock %}
-{% block heading %}Kullanıcılar{% endblock %}
+{% block title %}Personel · ERMAKS ERP{% endblock %}
+{% block heading %}Personel{% endblock %}
 
 {% block content %}
 <div class="page-head">
-    <h1>Kullanıcılar</h1>
-    <a href="{% url 'accounts:user_create' %}" class="btn btn-ermaks"><i class="bi bi-person-plus"></i> Yeni Kullanıcı</a>
+    <h1>Personel</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'accounts:user_export_csv' %}" class="btn btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV'ye Aktar</a>
+        <a href="{% url 'accounts:user_create' %}" class="btn btn-ermaks"><i class="bi bi-person-plus"></i> Yeni Personel</a>
+    </div>
 </div>
+
+<p class="text-muted mb-3" style="margin-top:-.5rem">
+    Giriş yapan kullanıcılar ve teklif veren kişiler tek listede. Parolasız eklenen kişi giriş yapamaz, yalnızca "Teklif Veren" olarak seçilebilir.
+</p>
 
 <form method="get" class="filter-bar">
     <div class="input-group"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Ad, kullanıcı adı veya e-posta">
@@ -15,14 +22,18 @@
 
 <div class="card"><div class="table-responsive">
     <table class="table table-hover mb-0">
-        <thead><tr><th>Kullanıcı Adı</th><th>Ad Soyad</th><th>Rol</th><th>Fabrikalar</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <thead><tr>
+            <th>Ad Soyad</th><th>Kullanıcı Adı</th><th>Rol</th><th>Teklif Veren</th>
+            <th>Giriş</th><th>Durum</th><th class="text-end">İşlem</th>
+        </tr></thead>
         <tbody>
             {% for u in users %}
             <tr>
-                <td class="fw-semibold">{{ u.username }}</td>
-                <td>{{ u.get_full_name|default:"—" }}</td>
+                <td class="fw-semibold">{{ u.get_full_name|default:"—" }}{% if u.title %}<div class="cell-sub">{{ u.title }}</div>{% endif %}</td>
+                <td class="mono">{{ u.username }}</td>
                 <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ u.role_label }}</span></td>
-                <td>{% if u.is_manager %}<span class="text-muted">Tümü</span>{% else %}{% for f in u.factories.all %}<span class="badge bg-light text-dark border">{{ f.code }}</span> {% empty %}—{% endfor %}{% endif %}</td>
+                <td>{% if u.is_salesperson %}<span class="status-badge status-green">Evet</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                <td>{% if u.has_usable_password %}<i class="bi bi-check-circle text-success" title="Giriş yapabilir"></i>{% else %}<span class="text-muted" title="Giriş yapamaz (sadece kayıt)"><i class="bi bi-dash-circle"></i></span>{% endif %}</td>
                 <td>{% if u.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td>
                 <td class="text-end">
                     <a href="{% url 'accounts:user_update' u.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i> Düzenle</a>
@@ -31,8 +42,40 @@
                     {% endif %}
                 </td>
             </tr>
-            {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Kullanıcı bulunamadı.</td></tr>{% endfor %}
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Personel bulunamadı.</td></tr>{% endfor %}
         </tbody>
     </table>
 </div></div>
+
+<!-- Teklif Excel raporları (teklif verilerinden hesaplanır) -->
+<div class="card mt-4">
+    <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+        <strong>Teklif Excel Raporları</strong>
+        <span class="text-muted small ms-1">— teklif verilerinden hesaplanır</span>
+    </div>
+    <div class="card-body"><div class="row g-3">
+        <div class="col-md-4">
+            <a href="{% url 'quotes:export_performance' %}" class="btn btn-outline-secondary w-100 py-3 text-start">
+                <i class="bi bi-people-fill text-primary"></i>
+                <div class="fw-semibold mt-1">Teklif Performans Formu</div>
+                <small class="text-muted">Kişi bazlı: teklif, gönderilen, siparişe dönüş, yüzde</small>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{% url 'quotes:export_monthly' %}" class="btn btn-outline-secondary w-100 py-3 text-start">
+                <i class="bi bi-calendar3 text-primary"></i>
+                <div class="fw-semibold mt-1">Teklif Veri Analiz Formu</div>
+                <small class="text-muted">Aylık: teklif, gönderilen, siparişe dönüş, oran</small>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{% url 'quotes:export_list' %}" class="btn btn-outline-secondary w-100 py-3 text-start">
+                <i class="bi bi-list-ul text-primary"></i>
+                <div class="fw-semibold mt-1">Teklif Listesi</div>
+                <small class="text-muted">Teklif No, Müşteri, Tarih, Tutar, Durum, Teklif Veren</small>
+            </a>
+        </div>
+    </div></div>
+</div>
 {% endblock %}
