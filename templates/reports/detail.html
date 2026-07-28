@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ report.title }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ report.title }}</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'reports:export' report.slug %}{% if query_string %}?{{ query_string }}{% endif %}"
+           class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel"></i> Excel'e Aktar</a>
+        <a href="{% url 'reports:index' %}" class="btn btn-link">← Raporlar</a>
+    </div>
+</div>
+
+{% if report.filters %}
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        {% if "date_range" in report.filters %}
+        <div class="col-md-3"><label class="form-label small mb-1">Başlangıç</label>
+            <input type="date" name="baslangic" value="{{ raw.baslangic }}" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Bitiş</label>
+            <input type="date" name="bitis" value="{{ raw.bitis }}" class="form-control"></div>
+        {% endif %}
+        {% if factories is not None %}
+        <div class="col-md-3"><label class="form-label small mb-1">Fabrika</label>
+            <select name="fabrika" class="form-select"><option value="">Tümü</option>
+                {% for f in factories %}<option value="{{ f.pk }}" {% if raw.fabrika == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select></div>
+        {% endif %}
+        {% if warehouses is not None %}
+        <div class="col-md-3"><label class="form-label small mb-1">Depo</label>
+            <select name="depo" class="form-select"><option value="">Tümü</option>
+                {% for w in warehouses %}<option value="{{ w.pk }}" {% if raw.depo == w.pk|stringformat:'s' %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+            </select></div>
+        {% endif %}
+        {% if status_choices %}
+        <div class="col-md-3"><label class="form-label small mb-1">{{ status_label }}</label>
+            <select name="durum" class="form-select"><option value="">Tümü</option>
+                {% for val, label in status_choices %}<option value="{{ val }}" {% if raw.durum == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        {% endif %}
+        <div class="col-md-2"><button class="btn btn-ermaks w-100"><i class="bi bi-funnel"></i> Uygula</button></div>
+    </div>
+</form>
+{% endif %}
+
+{% if data.summary %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    {% for label, value in data.summary %}
+    <div class="summary-chip"><span class="cell-sub">{{ label }}</span><strong>{{ value }}</strong></div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr>{% for col in data.columns %}<th {% if not forloop.first %}class="text-nowrap"{% endif %}>{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>
+            {% for row in data.rows %}
+            <tr>{% for cell in row %}<td {% if not forloop.first %}class="text-nowrap"{% endif %}>{% if cell == "KRİTİK" %}<span class="status-badge status-red">{{ cell }}</span>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>
+            {% empty %}<tr><td colspan="{{ data.columns|length }}" class="text-center text-muted py-4">Bu kriterlere uygun kayıt bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+
+<style>
+.summary-chip{background:var(--surface);border:1px solid var(--rail);border-radius:10px;
+    padding:.55rem .9rem;display:flex;flex-direction:column;min-width:120px;box-shadow:var(--sh-1)}
+.summary-chip strong{font-family:var(--display);font-size:1.15rem;color:var(--ink)}
+</style>
+{% endblock %}

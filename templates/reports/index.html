@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Raporlar · ERMAKS ERP{% endblock %}
+{% block heading %}Raporlar{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>Raporlar</h1></div>
+
+{% for category, reports in categories %}
+<div class="mb-2 mt-1"><span class="cell-sub text-uppercase fw-semibold">{{ category }}</span></div>
+<div class="row g-3 mb-4">
+    {% for r in reports %}
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'reports:detail' r.slug %}" class="text-decoration-none">
+            <div class="card kpi-card h-100"><div class="card-body">
+                <div class="d-flex align-items-start gap-3">
+                    <span class="report-ico"><i class="bi {{ r.icon }}"></i></span>
+                    <div>
+                        <div class="fw-semibold" style="color:var(--ink)">{{ r.title }}</div>
+                        <div class="cell-sub mt-1">{{ r.desc }}</div>
+                    </div>
+                </div>
+            </div></div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endfor %}
+
+<style>
+.report-ico{width:42px;height:42px;flex:none;border-radius:10px;display:flex;align-items:center;
+    justify-content:center;background:var(--brand-tint);color:var(--brand);font-size:1.2rem}
+</style>
+{% endblock %}

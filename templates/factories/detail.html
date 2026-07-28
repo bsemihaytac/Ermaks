@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ factory.name }} · ERMAKS ERP{% endblock %}
+{% block heading %}Fabrika Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ factory.name }}</h1>
+    <div>
+        {% if user.is_manager %}<a href="{% url 'factories:update' factory.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        <a href="{% url 'factories:list' %}" class="btn btn-link">← Listeye dön</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card"><div class="card-body">
+        <table class="table table-borderless mb-0">
+            <tr><th class="text-muted" style="width:40%">Kod</th><td>{{ factory.code }}</td></tr>
+            <tr><th class="text-muted">Durum</th><td>{% if factory.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td></tr>
+            <tr><th class="text-muted">Yetkili</th><td>{{ factory.authorized_person|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Telefon</th><td>{{ factory.phone|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Adres</th><td>{{ factory.address|default:"—"|linebreaksbr }}</td></tr>
+        </table>
+    </div></div></div>
+    <div class="col-lg-7"><div class="card">
+        <div class="card-header bg-white"><strong>Depolar ({{ warehouses.count }})</strong></div>
+        <ul class="list-group list-group-flush">
+            {% for w in warehouses %}
+            <li class="list-group-item d-flex justify-content-between">
+                <a href="{% url 'warehouses:detail' w.pk %}" class="text-decoration-none">{{ w.name }}</a>
+                <span class="text-muted small">{{ w.get_warehouse_type_display }}</span>
+            </li>
+            {% empty %}<li class="list-group-item text-muted">Bu fabrikaya bağlı depo yok.</li>{% endfor %}
+        </ul>
+    </div></div>
+</div>
+{% endblock %}

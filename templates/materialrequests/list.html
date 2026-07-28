@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Malzeme Talepleri · ERMAKS ERP{% endblock %}
+{% block heading %}Malzeme Talepleri{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Malzeme Talepleri</h1>
+    {% if user.is_manager or user.is_factory_manager or user.is_production_staff %}
+    <a href="{% url 'materialrequests:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni Talep</a>{% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Talep no veya depo"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Fabrika</label>
+            <select name="fabrika" class="form-select"><option value="">Tümü</option>
+                {% for f in factories %}<option value="{{ f.pk }}" {% if selected_factory == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Durum</label>
+            <select name="durum" class="form-select"><option value="">Tümü</option>
+                {% for val, label in status_choices %}<option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Talep No</th><th>Fabrika</th><th>Depo</th><th>Tarih</th><th>Talep Eden</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for r in requests %}
+            <tr>
+                <td><a href="{% url 'materialrequests:detail' r.pk %}" class="mono fw-semibold">{{ r.number }}</a>
+                    {% if r.work_order %}<br><span class="cell-sub">İş emri: {{ r.work_order.number }}</span>{% endif %}</td>
+                <td>{{ r.factory.name }}</td>
+                <td>{{ r.warehouse.name }}</td>
+                <td class="num">{{ r.request_date|date:"d.m.Y" }}</td>
+                <td>{{ r.requester|default:"—" }}</td>
+                <td><span class="status-badge {{ r.status_css }}">{{ r.get_status_display }}</span></td>
+                <td class="text-end"><a href="{% url 'materialrequests:detail' r.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a></td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Talep bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

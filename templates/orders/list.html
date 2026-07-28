@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Siparişler · ERMAKS ERP{% endblock %}
+{% block heading %}Siparişler{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Siparişler</h1>
+    <div class="d-flex gap-2">
+        {% if user.is_manager %}<a href="{% url 'orders:export_list' %}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel"></i> Excel'e Aktar</a>{% endif %}
+        {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'orders:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni Sipariş</a>{% endif %}
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Sipariş no veya müşteri"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Durum</label>
+            <select name="durum" class="form-select"><option value="">Tümü</option>
+                {% for val, label in status_choices %}<option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">&nbsp;</label>
+            <div class="form-check"><input type="checkbox" name="geciken" value="1" class="form-check-input" id="geciken" {% if geciken == '1' %}checked{% endif %}>
+                <label class="form-check-label" for="geciken">Geciken siparişler</label></div></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Sipariş No</th><th>Müşteri</th><th>Tarih</th><th>Termin</th><th style="width:140px">Tamamlanma</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for o in orders %}
+            <tr>
+                <td><a href="{% url 'orders:detail' o.pk %}" class="mono fw-semibold">{% if o.number %}{{ o.number }}{% else %}<span class="text-muted">— no yok —</span>{% endif %}</a></td>
+                <td>{{ o.customer.name }}</td>
+                <td class="num text-muted">{{ o.order_date|date:"d.m.Y" }}</td>
+                <td>{% if o.deadline %}<span class="num {% if o.is_overdue %}fw-semibold" style="color:var(--err)"{% else %}text-muted"{% endif %}>{{ o.deadline|date:"d.m.Y" }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ o.completion_percent }}%"></div></div>
+                        <span class="num text-muted" style="font-size:.78rem">%{{ o.completion_percent }}</span>
+                    </div>
+                </td>
+                <td><span class="status-badge {{ o.status_css }}">{{ o.get_status_display }}</span></td>
+                <td class="text-end"><a href="{% url 'orders:detail' o.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a></td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Sipariş bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

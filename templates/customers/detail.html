@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }} · ERMAKS ERP{% endblock %}
+{% block heading %}Müşteri Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ customer.name }}</h1>
+    <div>
+        {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'customers:update' customer.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        <a href="{% url 'customers:list' %}" class="btn btn-link">← Listeye dön</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card"><div class="card-body">
+        <table class="table table-borderless mb-0">
+            <tr><th class="text-muted" style="width:40%">Kod</th><td>{{ customer.code }}</td></tr>
+            <tr><th class="text-muted">Yetkili</th><td>{{ customer.contact_person|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Telefon</th><td>{{ customer.phone|default:"—" }}</td></tr>
+            <tr><th class="text-muted">E-posta</th><td>{{ customer.email|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Vergi Dairesi</th><td>{{ customer.tax_office|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Vergi No</th><td>{{ customer.tax_number|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Adres</th><td>{{ customer.address|default:"—"|linebreaksbr }}</td></tr>
+        </table>
+    </div></div></div>
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header bg-white d-flex justify-content-between"><strong>Teklifler</strong>
+                {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'quotes:create' %}" class="btn btn-sm btn-outline-secondary">+ Teklif</a>{% endif %}</div>
+            <ul class="list-group list-group-flush">
+                {% for qt in quotes %}<li class="list-group-item d-flex justify-content-between">
+                    <a href="{% url 'quotes:detail' qt.pk %}" class="text-decoration-none">{{ qt.number }}</a>
+                    <span class="status-badge {{ qt.status_css }}">{{ qt.get_status_display }}</span></li>
+                {% empty %}<li class="list-group-item text-muted">Teklif yok.</li>{% endfor %}
+            </ul>
+        </div>
+        <div class="card">
+            <div class="card-header bg-white"><strong>Siparişler</strong></div>
+            <ul class="list-group list-group-flush">
+                {% for o in orders %}<li class="list-group-item d-flex justify-content-between">
+                    <a href="{% url 'orders:detail' o.pk %}" class="text-decoration-none">{{ o.number }}</a>
+                    <span class="status-badge {{ o.status_css }}">{{ o.get_status_display }}</span></li>
+                {% empty %}<li class="list-group-item text-muted">Sipariş yok.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

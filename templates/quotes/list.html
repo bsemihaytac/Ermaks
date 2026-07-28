@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Teklifler · ERMAKS ERP{% endblock %}
+{% block heading %}Teklifler{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Teklifler</h1>
+    <div class="d-flex gap-2">
+        {% if user.is_manager %}<a href="{% url 'quotes:export_list' %}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel"></i> Excel'e Aktar</a>{% endif %}
+        {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'quotes:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni Teklif</a>{% endif %}
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Teklif no veya müşteri"></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Durum</label>
+            <select name="durum" class="form-select"><option value="">Tümü</option>
+                {% for val, label in status_choices %}<option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Teklif No</th><th>Müşteri</th><th>Tarih</th><th class="text-end">Tutar</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for qt in quotes %}
+            <tr>
+                <td><a href="{% url 'quotes:detail' qt.pk %}" class="mono fw-semibold">{{ qt.number }}</a></td>
+                <td>{{ qt.customer.name }}</td>
+                <td class="num text-muted">{{ qt.quote_date|date:"d.m.Y" }}</td>
+                <td class="text-end num fw-semibold">₺{{ qt.grand_total|floatformat:2 }}</td>
+                <td><span class="status-badge {{ qt.status_css }}">{{ qt.get_status_display }}</span></td>
+                <td class="text-end">
+                    <a href="{% url 'quotes:detail' qt.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                    <a href="{% url 'quotes:pdf' qt.pk %}" class="btn btn-sm btn-light" target="_blank" title="PDF"><i class="bi bi-file-earmark-pdf"></i></a>
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Teklif bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

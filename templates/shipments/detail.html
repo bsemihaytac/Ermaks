@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ shipment.number }} · ERMAKS ERP{% endblock %}
+{% block heading %}Sevkiyat Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ shipment.number }} <span class="status-badge {{ shipment.status_css }} align-middle">{{ shipment.get_status_display }}</span></h1>
+    <div class="d-flex gap-2">
+        {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'shipments:update' shipment.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        {% if user.is_manager %}<a href="{% url 'shipments:delete' shipment.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Sil</a>{% endif %}
+        <a href="{% url 'shipments:list' %}" class="btn btn-link">← Liste</a>
+    </div>
+</div>
+
+{% if shipment.is_shipped %}
+<div class="alert alert-success py-2"><i class="bi bi-check-circle"></i> Sevkiyat yapıldı; mamul stoktan düşüldü.</div>
+{% elif user.is_manager or user.is_warehouse_staff or user.is_factory_manager %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <span class="text-muted">Sevk deposu: <strong>{{ shipment.warehouse.name|default:"— seçilmedi (Düzenle) —" }}</strong></span>
+    <a href="{% url 'shipments:post' shipment.pk %}" class="btn btn-sm btn-success ms-auto"
+       onclick="return confirm('Sevkiyat yapılacak: sevk edilen miktarlar depodan düşülecek, sipariş Sevk edildi olacak. Onaylıyor musunuz?')">
+       <i class="bi bi-truck"></i> Sevk Et (stok çıkışı)</a>
+</div></div>
+{% endif %}
+
+<!-- Bilgiler (yatay) -->
+<div class="card mb-3"><div class="card-body">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="cell-sub">Sipariş</div><div class="fw-semibold"><a href="{% url 'orders:detail' shipment.order.pk %}">{{ shipment.order }}</a></div></div>
+        <div class="col-md-3"><div class="cell-sub">Müşteri</div><div>{{ shipment.customer.name }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Sevk Tarihi</div><div class="num">{{ shipment.ship_date|date:"d.m.Y" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Sevk Deposu</div><div>{{ shipment.warehouse.name|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">İrsaliye No</div><div class="mono">{{ shipment.waybill_number|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Araç Plakası</div><div class="mono">{{ shipment.vehicle_plate|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Şoför</div><div>{{ shipment.driver|default:"—" }}</div></div>
+        {% if shipment.description %}<div class="col-md-8"><div class="cell-sub">Açıklama</div><div>{{ shipment.description|linebreaksbr }}</div></div>{% endif %}
+    </div>
+</div></div>
+
+<!-- Satirlar -->
+<div class="card">
+    <div class="card-header"><strong>Sevkiyat Satırları</strong></div>
+    <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Ürün</th><th class="text-end">Sipariş Miktarı</th><th class="text-end">Sevk Edilen</th><th class="text-end">Kalan</th><th>Birim</th></tr></thead>
+        <tbody>
+            {% for line in shipment.lines.all %}
+            <tr>
+                <td>{{ line.product.name }}</td>
+                <td class="text-end num">{{ line.order_quantity|floatformat:"-3" }}</td>
+                <td class="text-end num fw-semibold">{{ line.shipped_quantity|floatformat:"-3" }}</td>
+                <td class="text-end num {% if line.remaining %}text-warning{% endif %}">{{ line.remaining|floatformat:"-3" }}</td>
+                <td>{{ line.unit|default:line.product.get_unit_display }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">Satır yok.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

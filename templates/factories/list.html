@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Fabrikalar · ERMAKS ERP{% endblock %}
+{% block heading %}Fabrikalar{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Fabrikalar</h1>
+    {% if user.is_manager %}
+    <a href="{% url 'factories:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni Fabrika</a>
+    {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Ad veya kod"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Durum</label>
+            <select name="durum" class="form-select">
+                <option value="">Tümü</option>
+                <option value="aktif" {% if durum == 'aktif' %}selected{% endif %}>Aktif</option>
+                <option value="pasif" {% if durum == 'pasif' %}selected{% endif %}>Pasif</option>
+            </select></div>
+        <div class="col-md-4"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i> Filtrele</button>
+            <a href="{% url 'factories:list' %}" class="btn btn-link">Temizle</a></div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Fabrika</th><th>Kod</th><th>Yetkili</th><th>Telefon</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+            <tbody>
+                {% for f in factories %}
+                <tr>
+                    <td><a href="{% url 'factories:detail' f.pk %}" class="fw-semibold text-decoration-none">{{ f.name }}</a></td>
+                    <td>{{ f.code }}</td>
+                    <td>{{ f.authorized_person|default:"—" }}</td>
+                    <td>{{ f.phone|default:"—" }}</td>
+                    <td>{% if f.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td>
+                    <td class="text-end">
+                        <a href="{% url 'factories:detail' f.pk %}" class="btn btn-sm btn-light" title="Görüntüle"><i class="bi bi-eye"></i></a>
+                        {% if user.is_manager %}
+                        <a href="{% url 'factories:update' f.pk %}" class="btn btn-sm btn-light" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'factories:delete' f.pk %}" class="btn btn-sm btn-light text-danger" title="Sil"><i class="bi bi-trash"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">Fabrika bulunamadı.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

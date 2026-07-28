@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ quote.number }} · ERMAKS ERP{% endblock %}
+{% block heading %}Teklif Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ quote.number }} <span class="status-badge {{ quote.status_css }} align-middle">{{ quote.get_status_display }}</span></h1>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+        <div class="btn-group">
+            <a href="{% url 'quotes:pdf' quote.pk %}?para=TL" class="btn btn-outline-danger" target="_blank"><i class="bi bi-file-earmark-pdf"></i> PDF ₺</a>
+            <a href="{% url 'quotes:pdf' quote.pk %}?para=EUR" class="btn btn-outline-danger" target="_blank">€</a>
+            <a href="{% url 'quotes:pdf' quote.pk %}?para=USD" class="btn btn-outline-danger" target="_blank">$</a>
+        </div>
+        {% if user.is_manager or user.is_factory_manager %}
+        <a href="{% url 'quotes:update' quote.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>
+        {% endif %}
+        {% if user.is_manager %}
+        <a href="{% url 'quotes:delete' quote.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Sil</a>
+        {% endif %}
+        <a href="{% url 'quotes:list' %}" class="btn btn-link">← Liste</a>
+    </div>
+</div>
+
+{% if user.is_manager or user.is_factory_manager %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <span class="text-muted me-2">Durum değiştir:</span>
+    <a href="{% url 'quotes:set_status' quote.pk 'sent' %}" class="btn btn-sm btn-warning">Gönderildi</a>
+    <a href="{% url 'quotes:set_status' quote.pk 'approved' %}" class="btn btn-sm btn-success">Onayla</a>
+    <a href="{% url 'quotes:set_status' quote.pk 'rejected' %}" class="btn btn-sm btn-danger">Reddet</a>
+    <a href="{% url 'quotes:set_status' quote.pk 'cancelled' %}" class="btn btn-sm btn-secondary">İptal</a>
+    {% if quote.can_convert %}
+    <a href="{% url 'quotes:convert' quote.pk %}" class="btn btn-sm btn-ermaks ms-auto"><i class="bi bi-arrow-right-circle"></i> Siparişe Dönüştür</a>
+    {% elif quote.orders.exists %}
+    <span class="ms-auto text-success"><i class="bi bi-check-circle"></i> Siparişe dönüştürüldü:
+        {% for o in quote.orders.all %}<a href="{% url 'orders:detail' o.pk %}">{{ o.number }}</a>{% endfor %}</span>
+    {% endif %}
+</div></div>
+{% endif %}
+
+<!-- ÜST: bilgiler (yatay) -->
+<div class="card mb-3"><div class="card-body">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="cell-sub">Müşteri</div><div class="fw-semibold"><a href="{% url 'customers:detail' quote.customer.pk %}">{{ quote.customer.name }}</a></div></div>
+        <div class="col-md-2"><div class="cell-sub">Teklif Tarihi</div><div class="num">{{ quote.quote_date|date:"d.m.Y" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Geçerlilik</div><div class="num">{{ quote.valid_until|date:"d.m.Y"|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Teslim Süresi</div><div>{{ quote.delivery_time|default:"—" }}</div></div>
+        <div class="col-md-3"><div class="cell-sub">Teklif Veren</div><div class="fw-semibold">{{ quote.salesperson|default:"—" }}</div></div>
+        <div class="col-md-3"><div class="cell-sub">Para Birimi</div><div>{{ quote.get_currency_display }}</div></div>
+        <div class="col-md-3"><div class="cell-sub">Hazırlayan</div><div>{{ quote.prepared_by|default:"—" }}</div></div>
+        {% if quote.notes %}<div class="col-md-3"><div class="cell-sub">Notlar (PDF)</div><div>{{ quote.notes|linebreaksbr }}</div></div>{% endif %}
+        {% if quote.description %}<div class="col-md-3"><div class="cell-sub">Açıklama</div><div>{{ quote.description|linebreaksbr }}</div></div>{% endif %}
+    </div>
+</div></div>
+
+<!-- ALT: satırlar (tam genişlik) -->
+<div class="card">
+    <div class="card-header"><strong>Teklif Satırları</strong></div>
+    <div class="table-responsive"><table class="table mb-0">
+            <thead><tr><th>Açıklama</th><th class="text-end">Miktar</th><th>Birim</th><th class="text-end">Birim Fiyat</th><th class="text-end">Toplam</th></tr></thead>
+            <tbody>
+                {% for line in quote.lines.all %}
+                <tr>
+                    <td>{% if line.description %}{{ line.description }}{% elif line.product %}{{ line.product.name }}{% else %}—{% endif %}</td>
+                    <td class="text-end num">{{ line.quantity|floatformat:"-3" }}</td>
+                    <td>{{ line.unit|default:"—" }}</td>
+                    <td class="text-end num">₺{{ line.unit_price|floatformat:2 }}</td>
+                    <td class="text-end num">₺{{ line.line_total|floatformat:2 }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">Satır yok.</td></tr>{% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><td colspan="4" class="text-end text-muted">Ara Toplam</td><td class="text-end num">₺{{ quote.subtotal|floatformat:2 }}</td></tr>
+                <tr><td colspan="4" class="text-end text-muted">İndirim</td><td class="text-end num">₺{{ quote.discount|floatformat:2 }}</td></tr>
+                <tr><td colspan="4" class="text-end text-muted">KDV (%{{ quote.tax_rate|floatformat:"-2" }})</td><td class="text-end num">₺{{ quote.tax_amount|floatformat:2 }}</td></tr>
+                <tr class="fw-bold"><td colspan="4" class="text-end">GENEL TOPLAM</td><td class="text-end num" style="color:var(--brand)">₺{{ quote.grand_total|floatformat:2 }}</td></tr>
+            </tfoot>
+        </table></div>
+</div>
+{% endblock %}

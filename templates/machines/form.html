@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'machines:list' %}" class="btn btn-link">← Makineler</a></div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="card mb-3">
+        <div class="card-header"><strong>Makine Bilgileri</strong></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Makine Adı <span class="text-danger">*</span></label>
+                    {{ form.name }}{% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Makine Kodu <span class="text-danger">*</span></label>
+                    {{ form.code }}{% for e in form.code.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Fabrika <span class="text-danger">*</span></label>
+                    {{ form.factory }}{% for e in form.factory.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Makine Türü</label>{{ form.machine_type }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Durum</label>{{ form.status }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Üretim Kapasitesi</label>{{ form.capacity }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Marka</label>{{ form.brand }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Model</label>{{ form.model }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Seri Numarası</label>{{ form.serial_number }}
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">Açıklama</label>{{ form.description }}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="{% url 'machines:list' %}" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+{% endblock %}

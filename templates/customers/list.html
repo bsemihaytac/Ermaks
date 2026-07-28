@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Müşteriler · ERMAKS ERP{% endblock %}
+{% block heading %}Müşteriler{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Müşteriler</h1>
+    <div class="d-flex gap-2">
+        {% if user.is_manager %}<a href="{% url 'customers:export_list' %}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel"></i> Excel'e Aktar</a>{% endif %}
+        {% if user.is_manager or user.is_factory_manager %}
+        <a href="{% url 'customers:create' %}" class="btn btn-ermaks"><i class="bi bi-person-plus"></i> Yeni Müşteri</a>{% endif %}
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="input-group"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Firma, kod veya yetkili">
+        <button class="btn btn-outline-secondary"><i class="bi bi-search"></i> Ara</button></div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Firma</th><th>Kod</th><th>Yetkili</th><th>Telefon</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for c in customers %}
+            <tr>
+                <td><a href="{% url 'customers:detail' c.pk %}" class="fw-semibold text-decoration-none">{{ c.name }}</a></td>
+                <td>{{ c.code }}</td>
+                <td>{{ c.contact_person|default:"—" }}</td>
+                <td>{{ c.phone|default:"—" }}</td>
+                <td>{% if c.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td>
+                <td class="text-end">
+                    <a href="{% url 'customers:detail' c.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                    {% if user.is_manager or user.is_factory_manager %}
+                    <a href="{% url 'customers:update' c.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>{% endif %}
+                    {% if user.is_manager %}
+                    <a href="{% url 'customers:delete' c.pk %}" class="btn btn-sm btn-light text-danger" title="Sil"><i class="bi bi-trash"></i></a>{% endif %}
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Müşteri bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

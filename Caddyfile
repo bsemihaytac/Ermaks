@@ -1,0 +1,27 @@
+# ERMAKS ERP — Caddy ters proxy + otomatik HTTPS.
+# {$DOMAIN} ve {$ACME_EMAIL} ortam değişkenlerinden gelir (docker-compose.prod.yml).
+
+{
+	# Let's Encrypt bildirimleri için e-posta (opsiyonel ama önerilir).
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Yüklenen dosyaları (irsaliye, teklif eki vb.) doğrudan Caddy sunar.
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
+	# Diğer tüm istekler Django (gunicorn) servisine gider.
+	reverse_proxy web:8000
+
+	encode gzip zstd
+
+	# Güvenlik başlıkları
+	header {
+		Referrer-Policy "same-origin"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}

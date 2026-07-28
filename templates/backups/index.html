@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Yedekleme · ERMAKS ERP{% endblock %}
+{% block heading %}Yedekleme{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Yedekleme</h1>
+    <form method="post" action="{% url 'backups:create' %}">
+        {% csrf_token %}
+        <button class="btn btn-ermaks"><i class="bi bi-hdd-stack"></i> Şimdi Yedek Al</button>
+    </form>
+</div>
+
+<div class="alert alert-light border d-flex align-items-start gap-2">
+    <i class="bi bi-info-circle text-brand mt-1"></i>
+    <div class="small">
+        Yedekler veritabanı (<code>data.json</code> + SQLite kopyası) ve yüklenen dosyaları içerir.
+        Saklama süresi <strong>{{ retention }} gün</strong>; süresi dolan yedekler otomatik silinir.
+        Günlük otomatik yedek için sunucuda zamanlanmış görev
+        <code>python manage.py backup_db</code> komutunu çalıştırır.
+    </div>
+</div>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr>
+            <th>Yedek Dosyası</th><th>Tarih</th><th class="text-end">Boyut</th>
+            <th class="text-end">İşlem</th>
+        </tr></thead>
+        <tbody>
+            {% for b in backups %}
+            <tr>
+                <td class="mono">{{ b.name }}</td>
+                <td class="num">{{ b.created|date:"d.m.Y H:i" }}</td>
+                <td class="text-end num">{{ b.size_h }}</td>
+                <td class="text-end">
+                    <div class="d-inline-flex gap-1">
+                        <a href="{% url 'backups:download' b.name %}" class="btn btn-sm btn-light" title="İndir"><i class="bi bi-download"></i></a>
+                        <form method="post" action="{% url 'backups:restore' b.name %}" class="d-inline"
+                              onsubmit="return confirm('DİKKAT: Bu yedek geri yüklenecek ve MEVCUT VERİLERİN ÜZERİNE YAZILACAK. İşlem öncesi otomatik güvenlik yedeği alınır. Devam edilsin mi?')">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-secondary" title="Geri Yükle"><i class="bi bi-arrow-counterclockwise"></i></button>
+                        </form>
+                        <form method="post" action="{% url 'backups:delete' b.name %}" class="d-inline"
+                              onsubmit="return confirm('Yedek silinsin mi?\n{{ b.name }}')">
+                            {% csrf_token %}
+                            <button class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted py-4">Henüz yedek yok. "Şimdi Yedek Al" ile ilk yedeği oluşturun.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Profilim · ERMAKS ERP{% endblock %}
+{% block heading %}Profilim{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>Profilim</h1></div>
+<div class="row"><div class="col-lg-6"><div class="card"><div class="card-body">
+    <table class="table table-borderless mb-0">
+        <tr><th class="text-muted" style="width:40%">Kullanıcı adı</th><td>{{ object.username }}</td></tr>
+        <tr><th class="text-muted">Ad Soyad</th><td>{{ object.get_full_name|default:"—" }}</td></tr>
+        <tr><th class="text-muted">E-posta</th><td>{{ object.email|default:"—" }}</td></tr>
+        <tr><th class="text-muted">Telefon</th><td>{{ object.phone|default:"—" }}</td></tr>
+        <tr><th class="text-muted">Rol</th><td>{{ object.role_label }}</td></tr>
+        <tr><th class="text-muted">Fabrikalar</th><td>{% if object.is_manager %}Tümü{% else %}{% for f in object.factories.all %}{{ f.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}{% endif %}</td></tr>
+    </table>
+</div></div></div></div>
+{% endblock %}

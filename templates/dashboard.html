@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Ana Sayfa · ERMAKS ERP{% endblock %}
+{% block heading %}Ana Sayfa{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Kontrol Paneli</h1>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label class="text-muted small mb-0">Fabrika:</label>
+        <select name="fabrika" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+            <option value="">Tümü</option>
+            {% for f in factories %}
+                <option value="{{ f.pk }}" {% if selected_factory.pk == f.pk %}selected{% endif %}>{{ f.name }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- KPI kartlari -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'orders:list' %}" class="text-decoration-none">
+        <div class="card kpi-card"><div class="card-body">
+            <div class="kpi-top">
+                <span class="kpi-tag">Açık Sipariş</span>
+                <span class="kpi-dot" style="background:var(--info-bg);color:var(--info)"><i class="bi bi-cart3"></i></span>
+            </div>
+            <div class="kpi-value">{{ kpi.open_orders_count }}</div>
+            <div class="kpi-sub">Devam eden siparişler</div>
+        </div></div></a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'orders:list' %}?geciken=1" class="text-decoration-none">
+        <div class="card kpi-card {% if kpi.overdue_orders_count %}is-accent{% endif %}"><div class="card-body">
+            <div class="kpi-top">
+                <span class="kpi-tag">Geciken Sipariş</span>
+                <span class="kpi-dot" style="background:var(--err-bg);color:var(--err)"><i class="bi bi-clock-history"></i></span>
+            </div>
+            <div class="kpi-value">{{ kpi.overdue_orders_count }}</div>
+            <div class="kpi-sub">Termini geçmiş</div>
+        </div></div></a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'quotes:list' %}" class="text-decoration-none">
+        <div class="card kpi-card"><div class="card-body">
+            <div class="kpi-top">
+                <span class="kpi-tag">Bekleyen Teklif</span>
+                <span class="kpi-dot" style="background:var(--warn-bg);color:var(--warn)"><i class="bi bi-file-earmark-text"></i></span>
+            </div>
+            <div class="kpi-value">{{ kpi.pending_quotes }}</div>
+            <div class="kpi-sub">Taslak ve gönderilen</div>
+        </div></div></a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a href="{% url 'inventory:stock_list' %}?dusuk=1" class="text-decoration-none">
+        <div class="card kpi-card"><div class="card-body">
+            <div class="kpi-top">
+                <span class="kpi-tag">Kritik Stok</span>
+                <span class="kpi-dot" style="background:var(--brand-tint);color:var(--brand)"><i class="bi bi-exclamation-triangle"></i></span>
+            </div>
+            <div class="kpi-value">{{ kpi.low_stock_count }}</div>
+            <div class="kpi-sub">Minimum altında ürün</div>
+        </div></div></a>
+    </div>
+</div>
+
+<div class="row g-3 align-items-start">
+    <!-- Minimum stok altindaki urunler -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong><i class="bi bi-exclamation-triangle text-danger"></i> Minimum Stok Altındaki Ürünler</strong>
+                <a href="{% url 'inventory:stock_list' %}?dusuk=1" class="btn btn-sm btn-outline-secondary">Tümü</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Ürün</th><th>Depo</th><th class="text-end">Mevcut</th><th class="text-end">Min.</th></tr></thead>
+                    <tbody>
+                        {% for item in low_stock %}
+                        <tr>
+                            <td>{{ item.product.name }}<br><span class="cell-sub mono">{{ item.product.code }}</span></td>
+                            <td>{{ item.warehouse.name }}<br><span class="cell-sub">{{ item.warehouse.factory.name }}</span></td>
+                            <td class="text-end num" style="color:var(--err);font-weight:600">{{ item.quantity|floatformat:"-3" }}</td>
+                            <td class="text-end num text-muted">{{ item.product.min_stock|floatformat:"-3" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-check-circle text-success"></i> Kritik stok yok.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Son stok hareketleri -->
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white"><strong><i class="bi bi-arrow-left-right"></i> Son Stok Hareketleri</strong></div>
+            <ul class="list-group list-group-flush">
+                {% for m in recent_movements %}
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fw-semibold">{{ m.product.name }}</div>
+                        <span class="cell-sub">{{ m.get_movement_type_display }} · {{ m.warehouse.name }}</span>
+                    </div>
+                    <div class="text-end">
+                        <div class="num fw-semibold">{{ m.quantity|floatformat:"-3" }}</div>
+                        <span class="cell-sub">{{ m.created_at|naturaltime }}</span>
+                    </div>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted py-4">Henüz hareket yok.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Yaklasan terminler -->
+<div class="card mt-4">
+    <div class="card-header bg-white"><strong><i class="bi bi-calendar-event"></i> Yaklaşan Terminler (7 gün)</strong></div>
+    <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead><tr><th>Sipariş</th><th>Müşteri</th><th>Termin</th><th style="width:160px">Tamamlanma</th><th>Durum</th></tr></thead>
+        <tbody>
+            {% for o in upcoming_orders %}
+            <tr>
+                <td><a href="{% url 'orders:detail' o.pk %}" class="mono fw-semibold">{{ o.number }}</a></td>
+                <td>{{ o.customer.name }}</td>
+                <td class="num">{{ o.deadline|date:"d.m.Y" }}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ o.completion_percent }}%"></div></div>
+                        <span class="num text-muted" style="font-size:.78rem">%{{ o.completion_percent }}</span>
+                    </div>
+                </td>
+                <td><span class="status-badge {{ o.status_css }}">{{ o.get_status_display }}</span></td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Yaklaşan termin yok.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+
+<!-- Makine durumu -->
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-gear text-danger"></i> Arızalı / Bakımdaki Makineler
+            {% if faulty_machines %}<span class="status-badge status-red ms-2">{{ faulty_machines }} arızalı</span>{% endif %}
+            {% if maintenance_machines %}<span class="status-badge status-yellow ms-1">{{ maintenance_machines }} bakımda</span>{% endif %}
+        </strong>
+        <a href="{% url 'machines:list' %}" class="btn btn-sm btn-outline-secondary">Tümü</a>
+    </div>
+    <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead><tr><th>Makine</th><th>Kod</th><th>Fabrika</th><th>Tür</th><th>Durum</th></tr></thead>
+        <tbody>
+            {% for m in problem_machines %}
+            <tr>
+                <td><a href="{% url 'machines:detail' m.pk %}" class="text-decoration-none fw-semibold">{{ m.name }}</a></td>
+                <td class="mono">{{ m.code }}</td>
+                <td>{{ m.factory.name }}</td>
+                <td>{{ m.get_machine_type_display }}</td>
+                <td><span class="status-badge {{ m.status_css }}">{{ m.get_status_display }}</span></td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-check-circle text-success"></i> Arızalı veya bakımdaki makine yok.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+
+<!-- Devam eden iş emirleri -->
+<div class="card mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-clipboard-check text-info"></i> Devam Eden İş Emirleri
+            {% if active_workorder_count %}<span class="status-badge status-blue ms-2">{{ active_workorder_count }} üretimde</span>{% endif %}
+        </strong>
+        <a href="{% url 'workorders:list' %}" class="btn btn-sm btn-outline-secondary">Tümü</a>
+    </div>
+    <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead><tr><th>İş Emri</th><th>Ürün</th><th>Makine</th><th>Termin</th><th style="width:160px">Üretim</th></tr></thead>
+        <tbody>
+            {% for w in active_workorders %}
+            <tr>
+                <td><a href="{% url 'workorders:detail' w.pk %}" class="mono fw-semibold">{{ w.number }}</a></td>
+                <td>{{ w.product.name }}</td>
+                <td>{{ w.machine.name|default:"—" }}</td>
+                <td class="num">{{ w.deadline|date:"d.m.Y"|default:"—" }}</td>
+                <td><div class="d-flex align-items-center gap-2">
+                    <div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ w.completion_percent }}%"></div></div>
+                    <span class="num text-muted" style="font-size:.75rem">%{{ w.completion_percent }}</span>
+                </div></td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Üretimde iş emri yok.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+
+<!-- Bekleyen malzeme talepleri -->
+<div class="card mt-4 mb-2">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-inbox text-warning"></i> Bekleyen Malzeme Talepleri
+            {% if pending_request_count %}<span class="status-badge status-yellow ms-2">{{ pending_request_count }} bekliyor</span>{% endif %}
+        </strong>
+        <a href="{% url 'materialrequests:list' %}" class="btn btn-sm btn-outline-secondary">Tümü</a>
+    </div>
+    <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead><tr><th>Talep No</th><th>Depo</th><th>Talep Eden</th><th>Tarih</th><th>Durum</th></tr></thead>
+        <tbody>
+            {% for r in pending_requests %}
+            <tr>
+                <td><a href="{% url 'materialrequests:detail' r.pk %}" class="mono fw-semibold">{{ r.number }}</a></td>
+                <td>{{ r.warehouse.name }}</td>
+                <td>{{ r.requester|default:"—" }}</td>
+                <td class="num">{{ r.request_date|date:"d.m.Y" }}</td>
+                <td><span class="status-badge {{ r.status_css }}">{{ r.get_status_display }}</span></td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Bekleyen talep yok.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+{% endblock %}

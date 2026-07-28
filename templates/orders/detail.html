@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ order.number }} · ERMAKS ERP{% endblock %}
+{% block heading %}Sipariş Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{% if order.number %}{{ order.number }}{% else %}<span class="text-muted">Sipariş No girilmedi</span>{% endif %}
+        <span class="status-badge {{ order.status_css }} align-middle">{{ order.get_status_display }}</span></h1>
+    <div class="d-flex gap-2">
+        {% if user.is_manager or user.is_factory_manager %}
+        <a href="{% url 'shipments:create' order.pk %}" class="btn btn-outline-primary"><i class="bi bi-truck"></i> Sevkiyat Oluştur</a>
+        <a href="{% url 'orders:update' order.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        {% if user.is_manager %}<a href="{% url 'orders:delete' order.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Sil</a>{% endif %}
+        <a href="{% url 'orders:list' %}" class="btn btn-link">← Liste</a>
+    </div>
+</div>
+
+{% if order.is_overdue %}<div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle"></i> Bu sipariş termin tarihini geçmiştir.</div>{% endif %}
+
+{% if user.is_manager or user.is_factory_manager %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <span class="text-muted me-2">Durum:</span>
+    <a href="{% url 'orders:set_status' order.pk 'planned' %}" class="btn btn-sm btn-primary">Planlandı</a>
+    <a href="{% url 'orders:set_status' order.pk 'in_production' %}" class="btn btn-sm btn-info">Üretimde</a>
+    <a href="{% url 'orders:set_status' order.pk 'completed' %}" class="btn btn-sm btn-success">Tamamlandı</a>
+    <a href="{% url 'orders:set_status' order.pk 'shipped' %}" class="btn btn-sm btn-success">Sevk edildi</a>
+    <a href="{% url 'orders:set_status' order.pk 'cancelled' %}" class="btn btn-sm btn-secondary">İptal</a>
+</div></div>
+{% endif %}
+
+<!-- ÜST: bilgiler (yatay) -->
+<div class="card mb-3"><div class="card-body">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3"><div class="cell-sub">Müşteri</div><div class="fw-semibold"><a href="{% url 'customers:detail' order.customer.pk %}">{{ order.customer.name }}</a></div></div>
+        <div class="col-md-2"><div class="cell-sub">Sipariş Tarihi</div><div class="num">{{ order.order_date|date:"d.m.Y" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Termin</div><div class="num">{{ order.deadline|date:"d.m.Y"|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Kaynak Teklif</div><div class="mono">{% if order.source_quote %}<a href="{% url 'quotes:detail' order.source_quote.pk %}">{{ order.source_quote.number }}</a>{% else %}—{% endif %}</div></div>
+        <div class="col-md-3">
+            <div class="cell-sub">Tamamlanma</div>
+            <div class="progress tall"><div class="progress-bar" style="width:{{ order.completion_percent }}%">%{{ order.completion_percent }}</div></div>
+        </div>
+        {% if order.delivery_address %}<div class="col-md-6"><div class="cell-sub">Teslimat Adresi</div><div>{{ order.delivery_address|linebreaksbr }}</div></div>{% endif %}
+        {% if order.description %}<div class="col-md-6"><div class="cell-sub">Açıklama</div><div>{{ order.description|linebreaksbr }}</div></div>{% endif %}
+    </div>
+</div></div>
+
+<!-- ALT: satırlar (tam genişlik) -->
+<div class="card">
+    <div class="card-header"><strong>Sipariş Satırları</strong></div>
+    <div class="table-responsive"><table class="table mb-0">
+            <thead><tr><th>Ürün / Açıklama</th><th class="text-end">Miktar</th><th class="text-end">Tamamlanan</th><th class="text-end">Kalan</th><th>Termin</th></tr></thead>
+            <tbody>
+                {% for line in order.lines.all %}
+                <tr>
+                    <td>{% if line.description %}{{ line.description }}{% elif line.product %}{{ line.product.name }}{% else %}—{% endif %}</td>
+                    <td class="text-end">{{ line.quantity|floatformat:"-3" }} {{ line.unit }}</td>
+                    <td class="text-end">{{ line.completed_quantity|floatformat:"-3" }}</td>
+                    <td class="text-end">{{ line.remaining_quantity|floatformat:"-3" }}</td>
+                    <td>{{ line.deadline|date:"d.m.Y"|default:"—" }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="text-center text-muted py-3">Satır yok.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+</div>
+{% endblock %}

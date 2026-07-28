@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Stok İşlemleri · ERMAKS ERP{% endblock %}
+{% block heading %}Stok İşlemleri{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Stok Hareketleri</h1>
+    <a href="{% url 'inventory:stock_list' %}" class="btn btn-outline-secondary"><i class="bi bi-clipboard-data"></i> Anlık Stok Durumu</a>
+</div>
+
+{% if user.can_manage_stock %}
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-3"><a href="{% url 'inventory:stock_in' %}" class="btn btn-success w-100 py-3"><i class="bi bi-box-arrow-in-down"></i><br>Stok Girişi</a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'inventory:stock_out' %}" class="btn btn-danger w-100 py-3"><i class="bi bi-box-arrow-up"></i><br>Stok Çıkışı</a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'inventory:transfer' %}" class="btn btn-primary w-100 py-3"><i class="bi bi-arrow-left-right"></i><br>Transfer</a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'inventory:adjust' %}" class="btn btn-warning w-100 py-3"><i class="bi bi-clipboard-check"></i><br>Sayım Düzeltmesi</a></div>
+</div>
+{% endif %}
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="No / ürün"></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Fabrika</label>
+            <select name="fabrika" class="form-select"><option value="">Tümü</option>
+                {% for f in factories %}<option value="{{ f.pk }}" {% if filters.fabrika == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Tür</label>
+            <select name="tur" class="form-select"><option value="">Tümü</option>
+                {% for val, label in type_choices %}<option value="{{ val }}" {% if filters.tur == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Başlangıç</label>
+            <input type="date" name="baslangic" value="{{ filters.baslangic }}" class="form-control"></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Bitiş</label>
+            <input type="date" name="bitis" value="{{ filters.bitis }}" class="form-control"></div>
+        <div class="col-md-1"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>No</th><th>Tarih</th><th>Tür</th><th>Ürün</th><th>Depo</th><th class="text-end">Miktar</th><th>Kullanıcı</th></tr></thead>
+        <tbody>
+            {% for m in movements %}
+            <tr>
+                <td class="fw-semibold">{{ m.number }}</td>
+                <td class="text-nowrap">{{ m.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ m.get_movement_type_display }}</td>
+                <td>{{ m.product.name }}<br><small class="text-muted">{{ m.product.code }}</small></td>
+                <td>{{ m.warehouse.name }}{% if m.target_warehouse %} <i class="bi bi-arrow-right"></i> {{ m.target_warehouse.name }}{% endif %}</td>
+                <td class="text-end">{{ m.quantity|floatformat:"-3" }} {{ m.unit }}</td>
+                <td>{{ m.created_by|default:"—" }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Hareket bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-exclamation-octagon text-danger" style="font-size:2.5rem"></i>
+                <h5 class="mt-3">Silme işlemini onaylıyor musunuz?</h5>
+                <p class="text-muted"><strong>{{ object }}</strong> — {% if message %}{{ message }}{% else %}kaydı pasife alınacak (silindi olarak işaretlenecek). Veri tamamen yok edilmez.{% endif %}</p>
+                <form method="post" class="d-flex justify-content-center gap-2">
+                    {% csrf_token %}
+                    <a href="{% url cancel_url %}" class="btn btn-secondary">Vazgeç</a>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

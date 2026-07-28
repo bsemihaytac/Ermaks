@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Ürünler · ERMAKS ERP{% endblock %}
+{% block heading %}Ürünler{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Ürünler / Malzemeler</h1>
+    {% if user.is_manager %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'products:category_list' %}" class="btn btn-outline-secondary"><i class="bi bi-collection"></i> Kategoriler</a>
+        <a href="{% url 'products:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni Ürün</a>
+    </div>
+    {% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Ad veya kod"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Tür</label>
+            <select name="tur" class="form-select"><option value="">Tümü</option>
+                {% for val, label in type_choices %}<option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Kategori</label>
+            <select name="kategori" class="form-select"><option value="">Tümü</option>
+                {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Kod</th><th>Ürün</th><th>Kategori</th><th>Tür</th><th>Birim</th><th class="text-end">Toplam Stok</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for p in products %}
+            <tr>
+                <td>{{ p.code }}</td>
+                <td><a href="{% url 'products:detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.name }}</a>
+                    {% if not p.is_active %}<span class="status-badge status-gray ms-1">Pasif</span>{% endif %}</td>
+                <td>{{ p.category.name|default:"—" }}</td>
+                <td><span class="badge bg-light text-dark border">{{ p.get_product_type_display }}</span></td>
+                <td>{{ p.get_unit_display }}</td>
+                <td class="text-end">{{ p.total_stock|floatformat:"-3" }}</td>
+                <td class="text-end">
+                    <a href="{% url 'products:detail' p.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                    {% if user.is_manager %}
+                    <a href="{% url 'products:update' p.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'products:delete' p.pk %}" class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Ürün bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

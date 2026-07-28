@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'materialrequests:list' %}" class="btn btn-link">← Malzeme Talepleri</a></div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Talep Bilgileri</strong></div>
+        <div class="card-body"><div class="row g-3">
+            <div class="col-md-3"><label class="form-label">Fabrika <span class="text-danger">*</span></label>{{ form.factory }}{% for e in form.factory.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-3"><label class="form-label">Talep Edilen Depo <span class="text-danger">*</span></label>{{ form.warehouse }}{% for e in form.warehouse.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-3"><label class="form-label">Talep Tarihi <span class="text-danger">*</span></label>{{ form.request_date }}</div>
+            <div class="col-md-3"><label class="form-label">Bağlı İş Emri</label>{{ form.work_order }}</div>
+            <div class="col-md-12"><label class="form-label">Açıklama</label>{{ form.description }}</div>
+        </div></div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Talep Edilen Malzemeler</strong>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="add-line"><i class="bi bi-plus-lg"></i> Malzeme Ekle</button>
+        </div>
+        <div class="table-responsive">
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}<div class="alert alert-danger m-2">{{ formset.non_form_errors }}</div>{% endif %}
+            <table class="table align-middle mb-0">
+                <thead><tr><th style="width:34%">Malzeme</th><th style="width:15%">Talep Miktarı</th><th style="width:12%">Birim</th><th style="width:34%">Açıklama</th><th style="width:5%"></th></tr></thead>
+                <tbody id="lines-body">
+                    {% for lf in formset %}
+                    <tr class="line-row">
+                        {{ lf.id }}
+                        <td>{{ lf.product }}</td><td>{{ lf.requested_quantity }}</td><td>{{ lf.unit }}</td><td>{{ lf.description }}</td>
+                        <td class="text-center">{% if lf.instance.pk %}<span class="d-none">{{ lf.DELETE }}</span>{% endif %}
+                            <button type="button" class="btn btn-sm btn-link text-danger remove-line"><i class="bi bi-x-circle"></i></button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="{% url 'materialrequests:list' %}" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+
+<template id="empty-form-tpl">
+    <tr class="line-row">
+        <td>{{ formset.empty_form.product }}</td><td>{{ formset.empty_form.requested_quantity }}</td><td>{{ formset.empty_form.unit }}</td><td>{{ formset.empty_form.description }}</td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger remove-line"><i class="bi bi-x-circle"></i></button></td>
+    </tr>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const totalForms = document.querySelector('#id_lines-TOTAL_FORMS');
+    const body = document.getElementById('lines-body');
+    const tpl = document.getElementById('empty-form-tpl').innerHTML;
+    document.getElementById('add-line').addEventListener('click', function () {
+        const idx = parseInt(totalForms.value, 10);
+        const tr = document.createElement('tr'); tr.className = 'line-row';
+        tr.innerHTML = tpl.replace(/__prefix__/g, idx).replace(/^\s*<tr[^>]*>/, '').replace(/<\/tr>\s*$/, '');
+        body.appendChild(tr); totalForms.value = idx + 1;
+    });
+    body.addEventListener('click', function (e) {
+        const btn = e.target.closest('.remove-line'); if (!btn) return;
+        const row = btn.closest('tr');
+        const del = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+        if (del) { del.checked = true; row.style.display = 'none'; } else { row.remove(); }
+    });
+})();
+</script>
+{% endblock %}

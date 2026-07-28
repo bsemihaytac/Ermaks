@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sevkiyatlar · ERMAKS ERP{% endblock %}
+{% block heading %}Sevkiyatlar{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>Sevkiyatlar</h1>
+    {% if user.is_manager %}<a href="{% url 'shipments:export_list' %}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-excel"></i> Excel'e Aktar</a>{% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Sevkiyat no, sipariş, müşteri, irsaliye"></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Durum</label>
+            <select name="durum" class="form-select"><option value="">Tümü</option>
+                {% for val, label in status_choices %}<option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Sevkiyat No</th><th>Sipariş</th><th>Müşteri</th><th>Sevk Tarihi</th><th>İrsaliye</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for s in shipments %}
+            <tr>
+                <td><a href="{% url 'shipments:detail' s.pk %}" class="mono fw-semibold">{{ s.number }}</a></td>
+                <td class="mono">{{ s.order.number|default:s.order }}</td>
+                <td>{{ s.customer.name }}</td>
+                <td class="num">{{ s.ship_date|date:"d.m.Y" }}</td>
+                <td class="mono">{{ s.waybill_number|default:"—" }}</td>
+                <td><span class="status-badge {{ s.status_css }}">{{ s.get_status_display }}</span></td>
+                <td class="text-end"><a href="{% url 'shipments:detail' s.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a></td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Sevkiyat yok. Sipariş detayından "Sevkiyat Oluştur" ile başlayın.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

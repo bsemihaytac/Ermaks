@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'employees:list' %}" class="btn btn-link">← Çalışanlar</a></div>
+<div class="row"><div class="col-lg-6">
+    <div class="card"><div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "includes/form_body.html" %}
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+                <a href="{% url 'employees:list' %}" class="btn btn-secondary">Vazgeç</a>
+            </div>
+        </form>
+    </div></div>
+</div></div>
+{% endblock %}

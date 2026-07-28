@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'shipments:detail' shipment.pk %}" class="btn btn-link">← Sevkiyat</a></div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Sevkiyat Bilgileri</strong></div>
+        <div class="card-body"><div class="row g-3">
+            <div class="col-md-3"><label class="form-label">Sevk Tarihi <span class="text-danger">*</span></label>{{ form.ship_date }}</div>
+            <div class="col-md-3"><label class="form-label">Sevk Deposu <span class="text-muted small">(stok çıkışı)</span></label>{{ form.warehouse }}{% for e in form.warehouse.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-3"><label class="form-label">İrsaliye Numarası</label>{{ form.waybill_number }}</div>
+            <div class="col-md-3"><label class="form-label">Araç Plakası</label>{{ form.vehicle_plate }}</div>
+            <div class="col-md-3"><label class="form-label">Şoför</label>{{ form.driver }}</div>
+            <div class="col-md-9"><label class="form-label">Açıklama</label>{{ form.description }}</div>
+        </div></div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Sevk Edilecek Miktarlar</strong></div>
+        <div class="table-responsive"><table class="table mb-0">
+            <thead><tr><th>Ürün</th><th class="text-end">Sipariş Miktarı</th><th style="width:180px">Sevk Edilen</th><th>Birim</th></tr></thead>
+            <tbody>
+                {% for line in shipment.lines.all %}
+                <tr>
+                    <td>{{ line.product.name }}</td>
+                    <td class="text-end num">{{ line.order_quantity|floatformat:"-3" }}</td>
+                    <td><input type="number" step="0.001" min="0" name="shipped_{{ line.id }}" value="{{ line.shipped_quantity|floatformat:'-3' }}" class="form-control form-control-sm"></td>
+                    <td>{{ line.unit|default:line.product.get_unit_display }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">Satır yok.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="{% url 'shipments:detail' shipment.pk %}" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+{% endblock %}

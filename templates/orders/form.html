@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'orders:list' %}" class="btn btn-link">← Siparişler</a></div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <!-- ÜST: Sipariş bilgileri -->
+    <div class="card mb-3">
+        <div class="card-header"><strong>Sipariş Bilgileri</strong></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Sipariş No (Müşteri)</label>
+                    {{ form.number }}
+                    <div class="form-text">{{ form.number.help_text }}</div>
+                    {% for e in form.number.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Teklif No</label>
+                    {{ form.source_quote }}
+                    {% for e in form.source_quote.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Müşteri</label>
+                    {{ form.customer }}
+                    {% for e in form.customer.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Sipariş Tarihi <span class="text-danger">*</span></label>
+                    {{ form.order_date }}
+                    {% for e in form.order_date.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Termin Tarihi</label>
+                    {{ form.deadline }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Durum</label>
+                    {{ form.status }}
+                </div>
+                <div class="col-md-3"></div>
+                <div class="col-md-6">
+                    <label class="form-label">Teslimat Adresi</label>
+                    {{ form.delivery_address }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Açıklama</label>
+                    {{ form.description }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALT: Sipariş satırları -->
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Sipariş Satırları</strong>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="add-line"><i class="bi bi-plus-lg"></i> Satır Ekle</button>
+        </div>
+        <div class="table-responsive">
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}<div class="alert alert-danger m-2">{{ formset.non_form_errors }}</div>{% endif %}
+            <table class="table align-middle mb-0">
+                <thead><tr>
+                    <th style="width:22%">Ürün</th><th style="width:26%">Açıklama</th>
+                    <th style="width:12%">Miktar</th><th style="width:10%">Birim</th>
+                    <th style="width:12%">Tamamlanan</th><th style="width:14%">Termin</th><th style="width:4%"></th>
+                </tr></thead>
+                <tbody id="lines-body">
+                    {% for lf in formset %}
+                    <tr class="line-row">
+                        {{ lf.id }}
+                        <td>{{ lf.product }}</td><td>{{ lf.description }}</td>
+                        <td>{{ lf.quantity }}</td><td>{{ lf.unit }}</td>
+                        <td>{{ lf.completed_quantity }}</td><td>{{ lf.deadline }}</td>
+                        <td class="text-center">
+                            {% if lf.instance.pk %}<span class="d-none">{{ lf.DELETE }}</span>{% endif %}
+                            <button type="button" class="btn btn-sm btn-link text-danger remove-line"><i class="bi bi-x-circle"></i></button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="{% url 'orders:list' %}" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+
+<template id="empty-form-tpl">
+    <tr class="line-row">
+        <td>{{ formset.empty_form.product }}</td><td>{{ formset.empty_form.description }}</td>
+        <td>{{ formset.empty_form.quantity }}</td><td>{{ formset.empty_form.unit }}</td>
+        <td>{{ formset.empty_form.completed_quantity }}</td><td>{{ formset.empty_form.deadline }}</td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger remove-line"><i class="bi bi-x-circle"></i></button></td>
+    </tr>
+</template>
+
+{{ quotes_json|json_script:"quotes-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const totalForms = document.querySelector('#id_lines-TOTAL_FORMS');
+    const initialForms = parseInt(document.querySelector('#id_lines-INITIAL_FORMS').value, 10);
+    const body = document.getElementById('lines-body');
+    const tpl = document.getElementById('empty-form-tpl').innerHTML;
+    const quotes = JSON.parse(document.getElementById('quotes-data')?.textContent || '[]');
+
+    function addRow(preset) {
+        const idx = parseInt(totalForms.value, 10);
+        const tr = document.createElement('tr');
+        tr.className = 'line-row';
+        tr.innerHTML = tpl.replace(/__prefix__/g, idx).replace(/^\s*<tr[^>]*>/, '').replace(/<\/tr>\s*$/, '');
+        body.appendChild(tr);
+        totalForms.value = idx + 1;
+        if (preset) {
+            const set = (sel, val) => { const el = tr.querySelector(sel); if (el) el.value = val; };
+            set('select[name$="-product"]', preset.product);
+            set('input[name$="-description"]', preset.description);
+            set('input[name$="-quantity"]', preset.quantity);
+            set('input[name$="-unit"]', preset.unit);
+        }
+        return tr;
+    }
+
+    document.getElementById('add-line').addEventListener('click', () => addRow(null));
+    body.addEventListener('click', function (e) {
+        const btn = e.target.closest('.remove-line');
+        if (!btn) return;
+        const row = btn.closest('tr');
+        const del = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+        if (del) { del.checked = true; row.style.display = 'none'; } else { row.remove(); }
+    });
+
+    // Teklif No seçilince müşteri + satırları otomatik doldur (yalnız yeni siparişte)
+    const srcSel = document.getElementById('id_source_quote');
+    const custSel = document.getElementById('id_customer');
+    if (srcSel) srcSel.addEventListener('change', function () {
+        const q = quotes.find(x => x.id === this.value);
+        if (!q) return;
+        if (custSel) custSel.value = q.customer;
+        if (initialForms === 0) {
+            body.innerHTML = '';
+            totalForms.value = 0;
+            (q.lines || []).forEach(l => addRow(l));
+            if (!q.lines || !q.lines.length) addRow(null);
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ warehouse.name }} · ERMAKS ERP{% endblock %}
+{% block heading %}Depo Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ warehouse.name }}</h1>
+    <div>
+        {% if user.is_manager %}<a href="{% url 'warehouses:update' warehouse.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        <a href="{% url 'warehouses:list' %}" class="btn btn-link">← Listeye dön</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4"><div class="card"><div class="card-body">
+        <table class="table table-borderless mb-0">
+            <tr><th class="text-muted">Kod</th><td>{{ warehouse.code }}</td></tr>
+            <tr><th class="text-muted">Fabrika</th><td>{{ warehouse.factory.name }}</td></tr>
+            <tr><th class="text-muted">Tür</th><td>{{ warehouse.get_warehouse_type_display }}</td></tr>
+            <tr><th class="text-muted">Durum</th><td>{% if warehouse.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td></tr>
+            <tr><th class="text-muted">Açıklama</th><td>{{ warehouse.description|default:"—" }}</td></tr>
+        </table>
+    </div></div></div>
+    <div class="col-lg-8"><div class="card">
+        <div class="card-header bg-white"><strong>Depodaki Stoklar</strong></div>
+        <div class="table-responsive">
+        <table class="table mb-0">
+            <thead><tr><th>Ürün</th><th>Kod</th><th class="text-end">Miktar</th></tr></thead>
+            <tbody>
+                {% for item in stock_items %}
+                <tr class="{% if item.is_below_min %}table-danger{% endif %}">
+                    <td>{{ item.product.name }}</td><td>{{ item.product.code }}</td>
+                    <td class="text-end">{{ item.quantity|floatformat:"-3" }} {{ item.product.get_unit_display }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="3" class="text-center text-muted py-4">Bu depoda stok yok.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+    <link href="{% static 'fonts/fonts.css' %}" rel="stylesheet">
+    <link href="{% static 'css/app.css' %}?v=8" rel="stylesheet">
+</head>
+<body>
+{% if user.is_authenticated %}
+<div class="app-shell">
+    <!-- Sol menu -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <img src="{% static 'img/ermaks-logo.png' %}?v=2" alt="ERMAKS Mühendislik" class="brand-logo">
+        </div>
+        <nav class="sidebar-nav">
+            {% for item in nav_menu %}
+                {% if item.url %}
+                    <a href="{% url item.url %}" class="nav-link {% if item.active %}active{% endif %}">
+                        <i class="bi bi-{{ item.icon }}"></i> <span>{{ item.label }}</span>
+                    </a>
+                {% else %}
+                    <span class="nav-link disabled" title="Sonraki aşamada">
+                        <i class="bi bi-{{ item.icon }}"></i> <span>{{ item.label }}</span>
+                        <small class="badge bg-secondary ms-auto">yakında</small>
+                    </span>
+                {% endif %}
+            {% endfor %}
+
+            {% if nav_admin_menu %}
+                <div class="sidebar-heading">Yönetim</div>
+                {% for item in nav_admin_menu %}
+                    {% if item.url %}
+                        <a href="{% url item.url %}" class="nav-link {% if item.active %}active{% endif %}"><i class="bi bi-{{ item.icon }}"></i> <span>{{ item.label }}</span></a>
+                    {% else %}
+                        <span class="nav-link disabled"><i class="bi bi-{{ item.icon }}"></i> <span>{{ item.label }}</span><small class="badge bg-secondary ms-auto">yakında</small></span>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </nav>
+    </aside>
+
+    <!-- Ana bolum -->
+    <div class="main">
+        <header class="topbar">
+            <button class="btn btn-sm btn-light d-md-none" onclick="document.getElementById('sidebar').classList.toggle('open')">
+                <i class="bi bi-list"></i>
+            </button>
+            <div class="topbar-title">{% block heading %}{% endblock %}</div>
+            <div class="topbar-right dropdown">
+                <a href="#" class="user-chip dropdown-toggle" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle"></i>
+                    <span class="d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
+                    <small class="badge bg-primary-subtle text-primary-emphasis">{{ user.role_label }}</small>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person"></i> Profilim</a></li>
+                    <li><a class="dropdown-item" href="{% url 'core:audit_log' %}"><i class="bi bi-clock-history"></i> İşlem Geçmişi</a></li>
+                    {% if user.is_manager %}<li><a class="dropdown-item" href="/yonetim/"><i class="bi bi-gear"></i> Yönetim Paneli</a></li>{% endif %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+                            <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </header>
+
+        <main class="content">
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% else %}
+    {% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

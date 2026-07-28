@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ wo.number }} · ERMAKS ERP{% endblock %}
+{% block heading %}İş Emri Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ wo.number }} <span class="status-badge {{ wo.status_css }} align-middle">{{ wo.get_status_display }}</span></h1>
+    <div class="d-flex gap-2">
+        {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'workorders:update' wo.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        {% if user.is_manager %}<a href="{% url 'workorders:delete' wo.pk %}" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Sil</a>{% endif %}
+        <a href="{% url 'workorders:list' %}" class="btn btn-link">← Liste</a>
+    </div>
+</div>
+
+{% if wo.stock_posted %}
+<div class="alert alert-success py-2"><i class="bi bi-check-circle"></i> İş emri tamamlandı; mamul stok girişi ve malzeme çıkışı yapıldı.</div>
+{% endif %}
+
+{% if user.is_manager or user.is_factory_manager or user.is_production_staff %}
+<div class="card mb-3"><div class="card-body">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-muted me-2">Durum:</span>
+        <a href="{% url 'workorders:set_status' wo.pk 'waiting' %}" class="btn btn-sm btn-warning">Bekliyor</a>
+        <a href="{% url 'workorders:set_status' wo.pk 'in_production' %}" class="btn btn-sm btn-info">Üretimde</a>
+        <a href="{% url 'workorders:set_status' wo.pk 'stopped' %}" class="btn btn-sm btn-danger">Durduruldu</a>
+        {% if not wo.stock_posted %}
+        <a href="{% url 'workorders:set_status' wo.pk 'completed' %}" class="btn btn-sm btn-success ms-auto"
+           onclick="return confirm('İş emri tamamlanacak: mamul stok girişi + malzeme çıkışı yapılacak. Onaylıyor musunuz?')">
+           <i class="bi bi-check2-all"></i> Tamamla (stok işle)</a>
+        {% endif %}
+    </div>
+    <hr>
+    <form method="post" action="{% url 'workorders:set_quantity' wo.pk %}" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <div class="col-auto"><label class="form-label small mb-1">Üretilen Miktar</label>
+            <input type="number" step="0.001" name="produced_quantity" value="{{ wo.produced_quantity|floatformat:'-3' }}" class="form-control" style="width:160px"></div>
+        <div class="col-auto"><button class="btn btn-outline-secondary">Miktarı Kaydet</button></div>
+        <div class="col text-end text-muted">Planlanan: <strong>{{ wo.planned_quantity|floatformat:"-3" }}</strong> · Tamamlanma: <strong>%{{ wo.completion_percent }}</strong></div>
+    </form>
+</div></div>
+{% endif %}
+
+<!-- Bilgiler (yatay) -->
+<div class="card mb-3"><div class="card-body">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="cell-sub">Üretilecek Ürün</div><div class="fw-semibold">{{ wo.product.name }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Fabrika</div><div>{{ wo.factory.name }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Makine</div><div>{{ wo.machine.name|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Sorumlu</div><div>{{ wo.responsible|default:"—" }}</div></div>
+        <div class="col-md-3"><div class="cell-sub">Mamul Deposu</div><div>{{ wo.target_warehouse.name|default:"— seçilmedi —" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Başlangıç</div><div class="num">{{ wo.start_date|date:"d.m.Y"|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Termin</div><div class="num">{{ wo.deadline|date:"d.m.Y"|default:"—" }}</div></div>
+        <div class="col-md-2"><div class="cell-sub">Tamamlanma T.</div><div class="num">{{ wo.completion_date|date:"d.m.Y"|default:"—" }}</div></div>
+        <div class="col-md-3"><div class="cell-sub">Bağlı Sipariş</div><div>{% if wo.source_order %}<a href="{% url 'orders:detail' wo.source_order.pk %}">{{ wo.source_order }}</a>{% else %}—{% endif %}</div></div>
+        {% if wo.description %}<div class="col-md-12"><div class="cell-sub">Açıklama</div><div>{{ wo.description|linebreaksbr }}</div></div>{% endif %}
+    </div>
+</div></div>
+
+<!-- Malzemeler -->
+<div class="card">
+    <div class="card-header"><strong>Kullanılacak Malzemeler</strong> <span class="text-muted small">— tamamlanınca stoktan düşülür</span></div>
+    <div class="table-responsive"><table class="table mb-0">
+        <thead><tr><th>Malzeme</th><th class="text-end">Miktar</th><th>Birim</th><th>Kaynak Depo</th></tr></thead>
+        <tbody>
+            {% for m in wo.materials.all %}
+            <tr>
+                <td>{{ m.product.name }}</td>
+                <td class="text-end num">{{ m.quantity|floatformat:"-3" }}</td>
+                <td>{{ m.unit|default:m.product.get_unit_display }}</td>
+                <td>{{ m.source_warehouse.name|default:"— seçilmedi —" }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">Malzeme tanımlanmadı.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% if wo.stock_movements.exists %}
+    <div class="card-footer">
+        <small class="text-muted">Oluşan stok hareketleri:
+        {% for mv in wo.stock_movements.all %}<a href="{% url 'inventory:list' %}" class="mono">{{ mv.number }}</a> ({{ mv.get_movement_type_display }}){% if not forloop.last %}, {% endif %}{% endfor %}</small>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

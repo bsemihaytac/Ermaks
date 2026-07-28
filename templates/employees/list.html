@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Çalışanlar · ERMAKS ERP{% endblock %}
+{% block heading %}Çalışanlar{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Çalışanlar</h1>
+</div>
+<p class="text-muted mb-4" style="margin-top:-.75rem">Teklif ve belgelerde "Teklif Veren" olarak seçilecek satış çalışanları.</p>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body">
+            <h6 class="mb-3">Yeni Çalışan</h6>
+            <form method="post">{% csrf_token %}
+                {% include "includes/form_body.html" %}
+                <button class="btn btn-ermaks"><i class="bi bi-person-plus"></i> Ekle</button>
+            </form>
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>Kayıtlı Çalışanlar</strong>
+                <form method="get" class="d-flex" style="max-width:220px">
+                    <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Ara">
+                </form>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Ad Soyad</th><th>Görev</th><th>Telefon</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+                    <tbody>
+                        {% for e in employees %}
+                        <tr>
+                            <td class="fw-semibold">{{ e.name }}</td>
+                            <td>{{ e.title|default:"—" }}</td>
+                            <td>{{ e.phone|default:"—" }}</td>
+                            <td>{% if e.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td>
+                            <td class="text-end">
+                                <a href="{% url 'employees:update' e.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'employees:delete' e.pk %}" class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Henüz çalışan yok. Soldan ekleyin.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Excel raporları (teklif verileri) -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex align-items-center gap-2">
+                <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                <strong>Excel Raporları</strong>
+                <span class="text-muted small ms-1">— teklif verilerinden hesaplanır</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <a href="{% url 'quotes:export_performance' %}" class="btn btn-outline-secondary w-100 py-3 text-start">
+                            <i class="bi bi-people-fill text-primary"></i>
+                            <div class="fw-semibold mt-1">Teklif Performans Formu</div>
+                            <small class="text-muted">Çalışan bazlı: teklif, gönderilen, siparişe dönüş, yüzde</small>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'quotes:export_monthly' %}" class="btn btn-outline-secondary w-100 py-3 text-start">
+                            <i class="bi bi-calendar3 text-primary"></i>
+                            <div class="fw-semibold mt-1">Teklif Veri Analiz Formu</div>
+                            <small class="text-muted">Aylık: teklif, gönderilen, siparişe dönüş, oran</small>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'quotes:export_list' %}" class="btn btn-outline-secondary w-100 py-3 text-start">
+                            <i class="bi bi-list-ul text-primary"></i>
+                            <div class="fw-semibold mt-1">Teklif Listesi</div>
+                            <small class="text-muted">Teklif No, Müşteri, Tarih, Tutar, Durum, Teklif Veren</small>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

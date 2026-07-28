@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · ERMAKS ERP{% endblock %}
+{% block heading %}Ürün Detayı{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>{{ product.name }}</h1>
+    <div>
+        {% if user.is_manager %}<a href="{% url 'products:update' product.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Düzenle</a>{% endif %}
+        <a href="{% url 'products:list' %}" class="btn btn-link">← Listeye dön</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card"><div class="card-body">
+        <table class="table table-borderless mb-0">
+            <tr><th class="text-muted" style="width:45%">Kod</th><td>{{ product.code }}</td></tr>
+            <tr><th class="text-muted">Kategori</th><td>{{ product.category.name|default:"—" }}</td></tr>
+            <tr><th class="text-muted">Tür</th><td>{{ product.get_product_type_display }}</td></tr>
+            <tr><th class="text-muted">Birim</th><td>{{ product.get_unit_display }}</td></tr>
+            <tr><th class="text-muted">Minimum stok</th><td>{{ product.min_stock|floatformat:"-3" }}</td></tr>
+            <tr><th class="text-muted">Toplam stok</th><td><strong>{{ product.total_stock|floatformat:"-3" }} {{ product.get_unit_display }}</strong></td></tr>
+            <tr><th class="text-muted">Açıklama</th><td>{{ product.description|default:"—"|linebreaksbr }}</td></tr>
+        </table>
+    </div></div></div>
+    <div class="col-lg-7"><div class="card">
+        <div class="card-header bg-white"><strong>Depo Bazlı Stok</strong></div>
+        <div class="table-responsive"><table class="table mb-0">
+            <thead><tr><th>Fabrika</th><th>Depo</th><th class="text-end">Miktar</th></tr></thead>
+            <tbody>
+                {% for item in stock_items %}
+                <tr class="{% if item.is_below_min %}table-danger{% endif %}">
+                    <td>{{ item.warehouse.factory.name }}</td><td>{{ item.warehouse.name }}</td>
+                    <td class="text-end">{{ item.quantity|floatformat:"-3" }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="3" class="text-center text-muted py-4">Stok kaydı yok.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div></div>
+</div>
+{% endblock %}

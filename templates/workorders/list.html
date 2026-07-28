@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}İş Emirleri · ERMAKS ERP{% endblock %}
+{% block heading %}İş Emirleri{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>İş Emirleri</h1>
+    {% if user.is_manager or user.is_factory_manager %}<a href="{% url 'workorders:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni İş Emri</a>{% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="İş emri no veya ürün"></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Fabrika</label>
+            <select name="fabrika" class="form-select"><option value="">Tümü</option>
+                {% for f in factories %}<option value="{{ f.pk }}" {% if selected_factory == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Durum</label>
+            <select name="durum" class="form-select"><option value="">Tümü</option>
+                {% for val, label in status_choices %}<option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i></button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>İş Emri No</th><th>Ürün</th><th>Fabrika</th><th>Makine</th><th style="width:150px">Üretim</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for w in workorders %}
+            <tr>
+                <td><a href="{% url 'workorders:detail' w.pk %}" class="mono fw-semibold">{{ w.number }}</a>
+                    {% if w.source_order %}<br><span class="cell-sub">Sipariş: {{ w.source_order }}</span>{% endif %}</td>
+                <td>{{ w.product.name }}</td>
+                <td>{{ w.factory.name }}</td>
+                <td>{{ w.machine.name|default:"—" }}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ w.completion_percent }}%"></div></div>
+                        <span class="num text-muted" style="font-size:.75rem">{{ w.produced_quantity|floatformat:"-3" }}/{{ w.planned_quantity|floatformat:"-3" }}</span>
+                    </div>
+                </td>
+                <td><span class="status-badge {{ w.status_css }}">{{ w.get_status_display }}</span></td>
+                <td class="text-end"><a href="{% url 'workorders:detail' w.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a></td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">İş emri bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

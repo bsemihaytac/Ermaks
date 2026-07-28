@@ -1,0 +1,66 @@
+# ERMAKS ERP — ÜRETİM (bulut sunucu, internete açık, otomatik HTTPS).
+#
+# Kullanım (sunucuda):
+#   1) .env dosyasını doldur (DOMAIN, ACME_EMAIL, SECRET_KEY, ALLOWED_HOSTS, ...)
+#   2) DNS'te DOMAIN'i sunucunun IP'sine yönlendir (A kaydı)
+#   3) docker compose -f docker-compose.prod.yml up -d --build
+#
+# Caddy 80/443'ü dinler, Let's Encrypt sertifikasını otomatik alır ve
+# web (gunicorn) servisine ters proxy yapar. Web servisi dışarı port açmaz.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-erp}
+      POSTGRES_USER: ${POSTGRES_USER:-erp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env icinde tanimli olmali}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-erp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-erp}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-erp}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    volumes:
+      - media:/app/media
+      - backups:/app/var/backups
+    expose:
+      - "8000"          # yalnizca ic ag; disariya acilmaz
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN .env icinde tanimli olmali (or. erp.firmaniz.com)}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro          # yuklenen dosyalari Caddy dogrudan sunar
+      - caddy_data:/data             # sertifikalar burada saklanir (kalici)
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  media:
+  backups:
+  caddy_data:
+  caddy_config:

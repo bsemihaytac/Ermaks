@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'customers:list' %}" class="btn btn-link">← Müşteriler</a></div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header"><strong>Müşteri Bilgileri</strong></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Firma Adı <span class="text-danger">*</span></label>
+                    {{ form.name }}
+                    {% for e in form.name.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Müşteri Kodu <span class="text-danger">*</span></label>
+                    {{ form.code }}
+                    {% for e in form.code.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Yetkili Kişi</label>
+                    {{ form.contact_person }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Telefon</label>
+                    {{ form.phone }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">E-posta</label>
+                    {{ form.email }}
+                    {% for e in form.email.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Vergi Dairesi</label>
+                    {{ form.tax_office }}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Vergi Numarası</label>
+                    {{ form.tax_number }}
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check pb-2">
+                        {{ form.is_active }}
+                        <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Aktif</label>
+                    </div>
+                </div>
+                <div class="col-md-4"></div>
+                <div class="col-md-6">
+                    <label class="form-label">Adres</label>
+                    {{ form.address }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Açıklama</label>
+                    {{ form.description }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="{% url 'customers:list' %}" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+{% endblock %}

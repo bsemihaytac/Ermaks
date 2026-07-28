@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · ERMAKS ERP{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-head"><h1>{{ title }}</h1><a href="{% url 'quotes:list' %}" class="btn btn-link">← Teklifler</a></div>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <!-- ÜST: Teklif bilgileri -->
+    <div class="card mb-3">
+        <div class="card-header"><strong>Teklif Bilgileri</strong></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Müşteri <span class="text-danger">*</span></label>
+                    {{ form.customer }}
+                    {% for e in form.customer.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Teklif Veren</label>
+                    {{ form.salesperson }}
+                    {% for e in form.salesperson.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Durum</label>
+                    {{ form.status }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Teklif Tarihi <span class="text-danger">*</span></label>
+                    {{ form.quote_date }}
+                    {% for e in form.quote_date.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Geçerlilik Tarihi</label>
+                    {{ form.valid_until }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Teslim Süresi</label>
+                    {{ form.delivery_time }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Para Birimi</label>
+                    {{ form.currency }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">İndirim</label>
+                    {{ form.discount }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">KDV Oranı (%)</label>
+                    {{ form.tax_rate }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Açıklama <span class="text-muted small">(iç not)</span></label>
+                    {{ form.description }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Notlar <span class="text-muted small">(PDF'te görünür)</span></label>
+                    {{ form.notes }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALT: Teklif satırları -->
+    <div class="card mb-3">
+        <div class="card-header"><strong>Teklif Satırları</strong></div>
+        <div class="card-body pb-0">
+            <!-- Ürün arama -->
+            <div class="row align-items-end mb-3">
+                <div class="col-md-8">
+                    <label class="form-label">Ürün Ara ve Ekle</label>
+                    <div class="prod-search">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                            <input type="text" id="prod-search-input" class="form-control" autocomplete="off"
+                                   placeholder="Ürün adı veya kodu yazın…">
+                        </div>
+                        <div class="prod-search-results" id="prod-search-results"></div>
+                    </div>
+                    <div class="form-text">Yazıp listeden seçince satır olarak eklenir. Fiyatı sonra girersiniz.</div>
+                </div>
+                <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                    <button type="button" class="btn btn-outline-secondary" id="add-line"><i class="bi bi-plus-lg"></i> Boş Satır Ekle</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}<div class="alert alert-danger m-2">{{ formset.non_form_errors }}</div>{% endif %}
+            <table class="table align-middle mb-0" id="lines-table">
+                <thead><tr>
+                    <th style="width:26%">Ürün</th><th style="width:30%">Açıklama</th>
+                    <th style="width:13%">Miktar</th><th style="width:11%">Birim</th>
+                    <th style="width:16%">Birim Fiyat (₺)</th><th style="width:4%"></th>
+                </tr></thead>
+                <tbody id="lines-body">
+                    {% for lf in formset %}
+                    <tr class="line-row">
+                        {{ lf.id }}
+                        <td>{{ lf.product }}</td>
+                        <td>{{ lf.description }}</td>
+                        <td>{{ lf.quantity }}</td>
+                        <td>{{ lf.unit }}</td>
+                        <td>{{ lf.unit_price }}</td>
+                        <td class="text-center">
+                            {% if lf.instance.pk %}<span class="d-none">{{ lf.DELETE }}</span>{% endif %}
+                            <button type="button" class="btn btn-sm btn-link text-danger remove-line" title="Sil"><i class="bi bi-x-circle"></i></button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer text-muted small">Fiyatlar yalnızca teklif içindir. Boş satırlar kaydedilmez.</div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-ermaks"><i class="bi bi-check-lg"></i> Kaydet</button>
+        <a href="{% url 'quotes:list' %}" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+
+<!-- Boş satır şablonu -->
+<template id="empty-form-tpl">
+    <tr class="line-row">
+        <td>{{ formset.empty_form.product }}</td>
+        <td>{{ formset.empty_form.description }}</td>
+        <td>{{ formset.empty_form.quantity }}</td>
+        <td>{{ formset.empty_form.unit }}</td>
+        <td>{{ formset.empty_form.unit_price }}</td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-link text-danger remove-line"><i class="bi bi-x-circle"></i></button></td>
+    </tr>
+</template>
+
+{{ products_json|json_script:"products-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const totalForms = document.querySelector('#id_lines-TOTAL_FORMS');
+    const body = document.getElementById('lines-body');
+    const tpl = document.getElementById('empty-form-tpl').innerHTML;
+    const products = JSON.parse(document.getElementById('products-data')?.textContent || '[]');
+    const norm = s => (s || '').toLocaleLowerCase('tr');
+
+    // Yeni satir ekler; preset verilirse urun/aciklama/birim doldurur
+    function addRow(preset) {
+        const idx = parseInt(totalForms.value, 10);
+        const tr = document.createElement('tr');
+        tr.className = 'line-row';
+        tr.innerHTML = tpl.replace(/__prefix__/g, idx).replace(/^\s*<tr[^>]*>/, '').replace(/<\/tr>\s*$/, '');
+        body.appendChild(tr);
+        totalForms.value = idx + 1;
+        if (preset) {
+            const prod = tr.querySelector('select[name$="-product"]');
+            const desc = tr.querySelector('input[name$="-description"]');
+            const unit = tr.querySelector('input[name$="-unit"]');
+            const qty = tr.querySelector('input[name$="-quantity"]');
+            if (prod) prod.value = preset.id;
+            if (desc) desc.value = preset.name;
+            if (unit) unit.value = preset.unit;
+            if (qty) qty.focus();
+        }
+        return tr;
+    }
+
+    document.getElementById('add-line').addEventListener('click', () => addRow(null));
+
+    // Satir sil
+    body.addEventListener('click', function (e) {
+        const btn = e.target.closest('.remove-line');
+        if (!btn) return;
+        const row = btn.closest('tr');
+        const del = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+        if (del) { del.checked = true; row.style.display = 'none'; } else { row.remove(); }
+    });
+
+    // Manuel urun secince aciklama/birim otomatik doldur
+    body.addEventListener('change', function (e) {
+        if (!e.target.matches('select[name$="-product"]')) return;
+        const p = products.find(x => x.id === e.target.value);
+        if (!p) return;
+        const row = e.target.closest('tr');
+        const desc = row.querySelector('input[name$="-description"]');
+        const unit = row.querySelector('input[name$="-unit"]');
+        if (desc && !desc.value) desc.value = p.name;
+        if (unit && !unit.value) unit.value = p.unit;
+    });
+
+    // --- Urun arama ---
+    const input = document.getElementById('prod-search-input');
+    const box = document.getElementById('prod-search-results');
+    let active = -1, matches = [];
+
+    function render(list) {
+        matches = list; active = -1;
+        if (!list.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+        box.innerHTML = list.map((p, i) =>
+            `<div class="prod-search-item" data-i="${i}"><span>${p.name}</span> <span class="code">${p.code}</span></div>`
+        ).join('');
+        box.classList.add('show');
+    }
+    function pick(i) {
+        const p = matches[i]; if (!p) return;
+        addRow(p);
+        input.value = ''; box.classList.remove('show'); box.innerHTML = '';
+    }
+    input.addEventListener('input', function () {
+        const q = norm(this.value.trim());
+        if (!q) { box.classList.remove('show'); return; }
+        render(products.filter(p => norm(p.name).includes(q) || norm(p.code).includes(q)).slice(0, 8));
+    });
+    input.addEventListener('keydown', function (e) {
+        if (!box.classList.contains('show')) return;
+        const items = box.querySelectorAll('.prod-search-item');
+        if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, items.length - 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); }
+        else if (e.key === 'Enter') { e.preventDefault(); pick(active >= 0 ? active : 0); return; }
+        else if (e.key === 'Escape') { box.classList.remove('show'); return; }
+        items.forEach((it, i) => it.classList.toggle('active', i === active));
+        if (items[active]) items[active].scrollIntoView({block: 'nearest'});
+    });
+    box.addEventListener('mousedown', function (e) {
+        const it = e.target.closest('.prod-search-item');
+        if (it) { e.preventDefault(); pick(parseInt(it.dataset.i, 10)); }
+    });
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.prod-search')) box.classList.remove('show');
+    });
+})();
+</script>
+{% endblock %}

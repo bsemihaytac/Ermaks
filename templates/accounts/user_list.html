@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Kullanıcılar · ERMAKS ERP{% endblock %}
+{% block heading %}Kullanıcılar{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Kullanıcılar</h1>
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-ermaks"><i class="bi bi-person-plus"></i> Yeni Kullanıcı</a>
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="input-group"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Ad, kullanıcı adı veya e-posta">
+        <button class="btn btn-outline-secondary"><i class="bi bi-search"></i> Ara</button></div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Kullanıcı Adı</th><th>Ad Soyad</th><th>Rol</th><th>Fabrikalar</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td class="fw-semibold">{{ u.username }}</td>
+                <td>{{ u.get_full_name|default:"—" }}</td>
+                <td><span class="badge bg-primary-subtle text-primary-emphasis">{{ u.role_label }}</span></td>
+                <td>{% if u.is_manager %}<span class="text-muted">Tümü</span>{% else %}{% for f in u.factories.all %}<span class="badge bg-light text-dark border">{{ f.code }}</span> {% empty %}—{% endfor %}{% endif %}</td>
+                <td>{% if u.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td>
+                <td class="text-end">
+                    <a href="{% url 'accounts:user_update' u.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i> Düzenle</a>
+                    {% if u.pk != request.user.pk %}
+                    <a href="{% url 'accounts:user_delete' u.pk %}" class="btn btn-sm btn-light text-danger" title="Sil"><i class="bi bi-trash"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Kullanıcı bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}

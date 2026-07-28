@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Depolar · ERMAKS ERP{% endblock %}
+{% block heading %}Depolar{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Depolar</h1>
+    {% if user.is_manager %}<a href="{% url 'warehouses:create' %}" class="btn btn-ermaks"><i class="bi bi-plus-lg"></i> Yeni Depo</a>{% endif %}
+</div>
+
+<form method="get" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5"><label class="form-label small mb-1">Ara</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Ad veya kod"></div>
+        <div class="col-md-4"><label class="form-label small mb-1">Fabrika</label>
+            <select name="fabrika" class="form-select">
+                <option value="">Tümü</option>
+                {% for f in factories %}<option value="{{ f.pk }}" {% if selected_factory == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+            </select></div>
+        <div class="col-md-3"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i> Filtrele</button></div>
+    </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Depo</th><th>Kod</th><th>Fabrika</th><th>Tür</th><th>Durum</th><th class="text-end">İşlem</th></tr></thead>
+        <tbody>
+            {% for w in warehouses %}
+            <tr>
+                <td><a href="{% url 'warehouses:detail' w.pk %}" class="fw-semibold text-decoration-none">{{ w.name }}</a></td>
+                <td>{{ w.code }}</td>
+                <td>{{ w.factory.name }}</td>
+                <td><span class="badge bg-light text-dark border">{{ w.get_warehouse_type_display }}</span></td>
+                <td>{% if w.is_active %}<span class="status-badge status-green">Aktif</span>{% else %}<span class="status-badge status-gray">Pasif</span>{% endif %}</td>
+                <td class="text-end">
+                    <a href="{% url 'warehouses:detail' w.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                    {% if user.is_manager %}
+                    <a href="{% url 'warehouses:update' w.pk %}" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'warehouses:delete' w.pk %}" class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Depo bulunamadı.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div></div>
+{% endblock %}
