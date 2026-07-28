@@ -97,7 +97,6 @@ def shipment_delete(request, pk):
 
 
 @login_required
-@manager_required
 def export_shipments_list(request):
     shipments = Shipment.objects.select_related("order", "customer", "warehouse").all()
     resp = HttpResponse(

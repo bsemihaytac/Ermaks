@@ -12,4 +12,5 @@ urlpatterns = [
     path("kullanicilar/yeni/", views.user_create, name="user_create"),
     path("kullanicilar/<int:pk>/duzenle/", views.user_update, name="user_update"),
     path("kullanicilar/<int:pk>/sil/", views.user_delete, name="user_delete"),
+    path("roller/", views.role_permissions, name="role_permissions"),
 ]

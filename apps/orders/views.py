@@ -64,7 +64,6 @@ def order_detail(request, pk):
 
 
 @login_required
-@manager_required
 def export_orders_list(request):
     orders = Order.objects.select_related("customer").prefetch_related("lines").all()
     resp = HttpResponse(

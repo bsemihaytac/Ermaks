@@ -51,13 +51,11 @@ def _filter_subtitle(report, params):
 
 
 @login_required
-@role_required(*VIEW_ROLES)
 def report_index(request):
     return render(request, "reports/index.html", {"categories": report_categories()})
 
 
 @login_required
-@role_required(*VIEW_ROLES)
 def report_detail(request, slug):
     report = REPORTS_BY_SLUG.get(slug)
     if not report:
@@ -86,7 +84,6 @@ def report_detail(request, slug):
 
 
 @login_required
-@role_required(*VIEW_ROLES)
 def report_export(request, slug):
     report = REPORTS_BY_SLUG.get(slug)
     if not report:

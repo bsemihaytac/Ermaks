@@ -183,20 +183,17 @@ def quote_pdf(request, pk):
 
 
 @login_required
-@manager_required
 def export_quotes_list(request):
     quotes = Quote.objects.select_related("customer", "salesperson").prefetch_related("lines").all()
     return _xlsx_response(quotes_list_xlsx(quotes), "Teklif-Listesi.xlsx")
 
 
 @login_required
-@manager_required
 def export_performance(request):
     return _xlsx_response(performance_form_xlsx(), "Teklif-Performans-Formu.xlsx")
 
 
 @login_required
-@manager_required
 def export_monthly(request):
     year = request.GET.get("yil")
     year = int(year) if year and year.isdigit() else None

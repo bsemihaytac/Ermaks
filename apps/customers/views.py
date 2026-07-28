@@ -29,7 +29,6 @@ def customer_list(request):
 
 
 @login_required
-@manager_required
 def export_customers_list(request):
     resp = HttpResponse(
         customers_list_xlsx(Customer.objects.all()),

@@ -1,32 +1,31 @@
-"""Sablonlara sol menu ve aktif fabrika bilgisini saglar."""
+"""Sablonlara sol menu ve aktif fabrika bilgisini saglar.
+
+Sol menu, accounts.permissions.SECTIONS'tan uretilir ve kullanicinin
+rol yetkilerine gore suzulur (yonetici tumunu gorur).
+"""
+from accounts.permissions import SECTIONS, user_can_view
 
 
 def navigation(request):
-    """Sol menu ogeleri. Her oge: (baslik, url_adi, ikon, gerekli_yetki)."""
+    """Sol menu ogeleri (yetkiye gore suzulmus) + yonetim menusu."""
     user = getattr(request, "user", None)
     is_auth = bool(user and user.is_authenticated)
 
-    menu = [
-        {"label": "Ana Sayfa", "url": "core:dashboard", "icon": "house", "ns": "core", "url_name": "dashboard"},
-        {"label": "Fabrikalar", "url": "factories:list", "icon": "building", "ns": "factories"},
-        {"label": "Depolar", "url": "warehouses:list", "icon": "box-seam", "ns": "warehouses"},
-        {"label": "Ürünler", "url": "products:list", "icon": "tags", "ns": "products"},
-        {"label": "Stok İşlemleri", "url": "inventory:list", "icon": "arrow-left-right", "ns": "inventory"},
-        {"label": "Müşteriler", "url": "customers:list", "icon": "people", "ns": "customers"},
-        {"label": "Teklifler", "url": "quotes:list", "icon": "file-earmark-text", "ns": "quotes"},
-        {"label": "Siparişler", "url": "orders:list", "icon": "cart", "ns": "orders"},
-        {"label": "Makineler", "url": "machines:list", "icon": "gear", "ns": "machines"},
-        {"label": "İş Emirleri", "url": "workorders:list", "icon": "clipboard-check", "ns": "workorders"},
-        {"label": "Malzeme Talepleri", "url": "materialrequests:list", "icon": "inbox", "ns": "materialrequests"},
-        {"label": "Sevkiyatlar", "url": "shipments:list", "icon": "truck", "ns": "shipments"},
-        {"label": "Raporlar", "url": "reports:index", "icon": "bar-chart", "ns": "reports"},
-    ]
+    menu = []
+    if is_auth:
+        for s in SECTIONS:
+            if user_can_view(user, s["key"]):
+                menu.append({
+                    "label": s["label"], "url": s["url"], "icon": s["icon"],
+                    "ns": s["ns"], "url_name": s.get("url_name"),
+                })
 
     admin_menu = []
     if is_auth and user.is_manager:
         admin_menu = [
-            {"label": "Kullanıcılar", "url": "accounts:user_list", "icon": "person-gear"},
-            {"label": "Çalışanlar", "url": "employees:list", "icon": "people-fill"},
+            {"label": "Kullanıcılar", "url": "accounts:user_list", "icon": "person-gear", "ns": "accounts", "url_name": "user_list"},
+            {"label": "Çalışanlar", "url": "employees:list", "icon": "people-fill", "ns": "employees"},
+            {"label": "Roller & Yetkiler", "url": "accounts:role_permissions", "icon": "shield-lock", "ns": "accounts", "url_name": "role_permissions"},
             {"label": "İşlem Geçmişi", "url": "core:audit_log", "icon": "clock-history", "ns": "core", "url_name": "audit_log"},
             {"label": "Yedekleme", "url": "backups:index", "icon": "hdd", "ns": "backups"},
             {"label": "Sistem Ayarları", "url": None, "icon": "sliders", "soon": True},

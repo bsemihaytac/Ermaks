@@ -6,12 +6,13 @@ from django.contrib.auth.views import LoginView
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
-from core.utils import log_action
+from core.utils import log_action, log_system_action
 from core.models import AuditLog
 
 from .decorators import manager_required
 from .forms import BootstrapAuthForm, UserCreateForm, UserUpdateForm
-from .models import User
+from .models import Role, RolePermission, User
+from .permissions import CONFIGURABLE_SECTIONS, MANAGED_ROLES, _role_config
 
 
 class AppLoginView(LoginView):
@@ -102,3 +103,27 @@ def user_delete(request, pk):
 @login_required
 def profile(request):
     return render(request, "accounts/profile.html", {"object": request.user})
+
+
+@manager_required
+def role_permissions(request):
+    """Rol bazli menu/erisim + disa aktarma yetkilerini duzenler (matris)."""
+    role_labels = dict(Role.choices)
+    if request.method == "POST":
+        for role in MANAGED_ROLES:
+            selected = [s["key"] for s in CONFIGURABLE_SECTIONS
+                        if request.POST.get(f"sec__{role}__{s['key']}")]
+            can_export = bool(request.POST.get(f"export__{role}"))
+            RolePermission.objects.update_or_create(
+                role=role, defaults={"sections": selected, "can_export": can_export})
+        log_system_action(AuditLog.ACTION_UPDATE, "Rol Yetkileri", "Rol yetkileri güncellendi")
+        messages.success(request, "Rol yetkileri güncellendi.")
+        return redirect("accounts:role_permissions")
+
+    roles = []
+    for role in MANAGED_ROLES:
+        sections, can_export = _role_config(role)
+        roles.append({"role": role, "label": role_labels.get(role, role),
+                      "sections": sections, "can_export": can_export})
+    return render(request, "accounts/role_permissions.html",
+                  {"roles": roles, "sections": CONFIGURABLE_SECTIONS})

@@ -88,3 +88,24 @@ class User(AbstractUser):
     def can_manage_definitions(self):
         """Fabrika/depo/urun tanimlarini yonetebilir mi? (yalniz yonetici)"""
         return self.is_manager
+
+
+class RolePermission(models.Model):
+    """Rol basina ayarlanabilir menu/erisim yetkileri (yonetici duzenler).
+
+    `sections`: o rolun gorebilecegi bolum anahtarlari (accounts.permissions.SECTIONS).
+    `can_export`: o rol CSV/Excel disa aktarabilir mi.
+    Yonetici (manager) bu tabloya tabi degildir; her zaman tumunu gorur.
+    """
+
+    role = models.CharField("Rol", max_length=30, choices=Role.choices, unique=True)
+    sections = models.JSONField("Görünür bölümler", default=list, blank=True)
+    can_export = models.BooleanField("CSV/Excel dışa aktarabilir", default=False)
+    updated_at = models.DateTimeField("Güncellenme", auto_now=True)
+
+    class Meta:
+        verbose_name = "Rol Yetkisi"
+        verbose_name_plural = "Rol Yetkileri"
+
+    def __str__(self):
+        return self.get_role_display()
