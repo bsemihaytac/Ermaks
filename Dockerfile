@@ -19,5 +19,7 @@ RUN chmod +x /app/entrypoint.sh
 
 EXPOSE 8000
 
+# PORT: yerelde/compose'da 8000, Render gibi platformlarda platformun verdigi port.
+# WEB_CONCURRENCY: worker sayisi (dusuk bellekli ucretsiz katmanda 2 onerilir).
 ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+CMD gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-3}

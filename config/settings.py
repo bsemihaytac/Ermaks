@@ -28,6 +28,14 @@ CSRF_TRUSTED_ORIGINS = [
     o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o
 ]
 
+# Render.com demo dağıtımı: platformun otomatik verdiği host'u ekle
+# (alt alan adı önceden belli olmadığından ALLOWED_HOSTS + CSRF otomatik dolar).
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host:
+    if _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
+
 # apps/ dizinini import yoluna ekle -> uygulamalar "core", "accounts" gibi cagrilir
 import sys
 sys.path.insert(0, str(BASE_DIR / "apps"))

@@ -1,0 +1,40 @@
+# Render.com Blueprint — ERMAKS ERP (ÜCRETSIZ DEMO)
+# Render bu dosyayı otomatik okur: web servisi + ücretsiz PostgreSQL kurar,
+# DATABASE_URL'i ve SECRET_KEY'i kendisi bağlar.
+# Kurulum: render.com > New > Blueprint > GitHub deposunu seç.
+#
+# NOT: Ücretsiz katmanda uygulama boşta uyur (ilk açılış ~1 dk) ve kalıcı disk
+# yoktur → yüklenen dosyalar/yedekler yeniden dağıtımda sıfırlanır (demo için sorun değil).
+
+databases:
+  - name: ermaks-db
+    plan: free
+    region: frankfurt
+    databaseName: erp
+    user: erp
+
+services:
+  - type: web
+    name: ermaks-erp
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /hesap/giris/
+    envVars:
+      - key: SECRET_KEY          # Render güçlü bir değer üretir
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: SECURE_SSL_REDIRECT  # HTTPS'i Render kenarda sağlar; iç yönlendirme kapalı
+        value: "False"
+      - key: WEB_CONCURRENCY      # düşük bellekli ücretsiz katman için 2 worker
+        value: "2"
+      - key: DATABASE_URL         # ücretsiz PostgreSQL'e otomatik bağlanır
+        fromDatabase:
+          name: ermaks-db
+          property: connectionString
+      - key: TIME_ZONE
+        value: Europe/Istanbul
+      - key: LANGUAGE_CODE
+        value: tr
